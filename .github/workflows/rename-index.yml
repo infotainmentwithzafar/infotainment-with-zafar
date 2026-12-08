@@ -1,0 +1,22 @@
+name: Rename index
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename file to index.html
+        run: |
+          if [ -f infotainment-with-zafar.html ]; then
+            git mv infotainment-with-zafar.html index.html
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "Rename infotainment-with-zafar.html to index.html"
+            git push
+          else
+            echo "infotainment-with-zafar.html not found; nothing to rename"
+          fi
