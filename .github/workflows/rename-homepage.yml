@@ -1,0 +1,17 @@
+name: Rename homepage
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename file to index.html
+        run: |
+          git mv infotainment-with-zafar.html index.html
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git commit -m "Rename infotainment-with-zafar.html to index.html"
+          git push
