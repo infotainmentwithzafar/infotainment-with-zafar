@@ -1,0 +1,26 @@
+name: Sync index.html from release
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download index.html from release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-09-nepra-iwt-canada-italy --pattern index.html --dir /tmp/sync --clobber
+          echo "2976c5ff8d3c55b2dcf88a62022b0e1e147bbe92af86854a5a8ddbb59d884469  /tmp/sync/index.html" | sha256sum -c -
+          cp /tmp/sync/index.html index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Sync index.html 2026-12-09 Nepra + IWT + Canada Italy final"
+          git push
