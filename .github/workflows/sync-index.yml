@@ -1,0 +1,33 @@
+name: Sync index.html
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and verify sha256
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/sync
+          gh release download sync-2026-12-10-diesel-date-0000 --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'infotainment-with-zafar.html' --dir /tmp/sync --clobber
+          ACTUAL=$(sha256sum /tmp/sync/infotainment-with-zafar.html | awk '{print $1}')
+          EXPECTED=17de30e4dcbe9b22e5d45e60dcb02a7fbab57b86b54ad00e2d18467431b8c945
+          echo "Expected sha256: $EXPECTED"
+          echo "Actual sha256: $ACTUAL"
+          if [ "$ACTUAL" = "$EXPECTED" ]; then echo "sha256 MATCH"; else echo "sha256 MISMATCH"; exit 1; fi
+          cp /tmp/sync/infotainment-with-zafar.html index.html
+          sha256sum index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git status --short
+          git diff --cached --quiet && echo "No changes to commit" || git commit -m "Sync index.html — 10 December 2026 (Diesel date)"
+          git push
