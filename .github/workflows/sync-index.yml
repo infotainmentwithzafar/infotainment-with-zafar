@@ -1,0 +1,40 @@
+name: Sync index.html
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      TAG: sync-2026-12-10-fed-taganrog-0100
+      EXPECTED: 68b2cb5a29e08ac8918ec469d5b03578f42734cb6c0f714b347beca814461db8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern "index.html" --dir /tmp/release
+          ls -lh /tmp/release/index.html
+          ACTUAL=$(sha256sum /tmp/release/index.html | awk '{print $1}')
+          echo "expected=$EXPECTED"
+          echo "actual=$ACTUAL"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then echo "sha256 MISMATCH"; exit 1; fi
+          echo "sha256 MATCH"
+          cp /tmp/release/index.html ./index.html
+      - name: Commit index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Sync index.html — 10 December 2026 (Fed Taganrog)"
+          git push
