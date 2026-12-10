@@ -1,0 +1,26 @@
+name: Sync index.html
+on:
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download temp-sync-2026-12-10-cricket --pattern "infotainment-with-zafar.html" --dir /tmp/sync
+      - name: Verify sha256 and place index.html
+        run: |
+          echo "a6cdfec063c68a1f7d4b960fe91c9ca030c862a4cd8679e3678c2616ef9347a7  /tmp/sync/infotainment-with-zafar.html" | sha256sum -c -
+          cp /tmp/sync/infotainment-with-zafar.html index.html
+          sha256sum index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html - 10 December 2026 cricket scorecard Australia 379 Jack Clayton 144" || echo "No changes to commit"
+          git push
