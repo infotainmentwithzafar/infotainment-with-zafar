@@ -1,0 +1,30 @@
+name: Sync index.html from release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and replace index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download temp-sync-2026-12-10-3stories --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'infotainment-with-zafar.html' --dir /tmp/sync --clobber
+          echo "29ccc0187d3c66f24dfa7c1280b03d66bb9b56935c7e3f8e246003c0dc1bc615  /tmp/sync/infotainment-with-zafar.html" | sha256sum -c -
+          cp /tmp/sync/infotainment-with-zafar.html index.html
+          git status --porcelain
+      - name: Commit index.html only
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html - 3 new stories (Rizwan, Eritrea visa ban, Nvidia Huang) - sync #28" || echo "No changes to commit"
+          git push
