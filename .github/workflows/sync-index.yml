@@ -1,0 +1,27 @@
+name: Sync index.html
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and restore index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-sync-2026-12-10-lakki-nk --pattern "infotainment-with-zafar.html" --dir /tmp/sync
+          mv /tmp/sync/infotainment-with-zafar.html index.html
+          ls -lh index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html - 10 December 2026 Lakki Marwat and North Korea"
+          git push
