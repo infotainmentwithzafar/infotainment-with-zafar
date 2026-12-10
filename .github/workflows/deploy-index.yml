@@ -1,0 +1,21 @@
+name: Deploy index.html
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download new index.html
+        run: curl -L -o index.html "https://muse.ai/files/1318632428009121/1494475055557220/ggo1u39tngmodh2szyric63p/infotainment-with-zafar.html"
+      - name: Verify size
+        run: test $(wc -c < index.html) -eq 33361364
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Update index.html - daily hadith 10 Dec 2026 (Sahih al-Bukhari 6006)" || echo "no changes to commit"
+          git push
