@@ -1,0 +1,27 @@
+name: Sync index
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-index.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        run: |
+          curl -L -o /tmp/index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-11-2100/index.html"
+          echo "471482f01efedd576e337071a8d0ff7316dd8a4a560b7f76a1e0d119af9ec1a8  /tmp/index.html" | sha256sum -c -
+          cp /tmp/index.html index.html
+          ls -l index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync #44: update index.html"
+          git push
