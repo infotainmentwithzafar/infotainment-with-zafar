@@ -1,0 +1,26 @@
+name: sync-index
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download asset from temporary release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download temp-sync-2026-12-11-1700 --pattern index.html --dir /tmp/dl
+      - name: Verify sha256
+        run: |
+          echo "88931cd5787e6adbee23071be6dd7a861dd487f87ea1892263b7d2e39d6ef776  /tmp/dl/index.html" | sha256sum -c -
+          echo "sha256 OK"
+      - name: Copy over index.html and push
+        run: |
+          cp /tmp/dl/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-11 17:00"
+          git push
