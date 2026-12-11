@@ -1,0 +1,27 @@
+name: Sync index
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/sync-index.yml"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        run: |
+          curl -L --fail -o index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-11-1200/index.html"
+          ls -l index.html
+          echo "cd6599c4d46dda190c1b9b40a2e0789bec26606d54b9b772ef8febdd3253104e  index.html" | sha256sum -c -
+          sha256sum index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync website index.html 2026-12-11 1200 - GTA VI + China loan stories"
+          git push origin HEAD:main
