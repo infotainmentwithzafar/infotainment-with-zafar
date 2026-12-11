@@ -1,0 +1,36 @@
+name: Sync index
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-index.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and verify sha256
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/sync-asset
+          gh release download temp-sync-2026-12-12-0300 --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html' --dir /tmp/sync-asset --clobber
+          ls -l /tmp/sync-asset/index.html
+          echo "aa5059a1c95b2455f9610c872668545f75610e72b88fc4c90b6d3a70e5dde0bc  /tmp/sync-asset/index.html" | sha256sum -c -
+          cp /tmp/sync-asset/index.html index.html
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No changes to index.html"
+            exit 0
+          fi
+          git commit -m "Sync index.html from temp-sync-2026-12-12-0300"
+          git push
