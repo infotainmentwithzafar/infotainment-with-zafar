@@ -1,0 +1,29 @@
+name: sync-index
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify and replace index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sync
+          gh release download temp-sync-2026-12-12-0400 --repo "$GITHUB_REPOSITORY" --pattern index.html --dir /tmp/sync
+          echo "c71e36c3a106edca650617b8a244ad294c7fb5bbf491eadfb779f21a0db1bf54  /tmp/sync/index.html" | sha256sum -c -
+          cp /tmp/sync/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-12"
+          git push
