@@ -1,0 +1,37 @@
+name: Sync index.html from release asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to download"
+        required: true
+        default: "temp-sync-2026-12-11-0800-headlines"
+      sha256:
+        description: "SHA-256 of infotainment-with-zafar.html"
+        required: true
+        default: "95b29b9a50dd104628eba4b53ca86737a9f37a16b87508159fd9059629fc8cef"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and verify hash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ inputs.tag }}" --repo infotainmentwithzafar/infotainment-with-zafar --pattern "infotainment-with-zafar.html" --dir /tmp/sync
+          echo "95b29b9a50dd104628eba4b53ca86737a9f37a16b87508159fd9059629fc8cef  /tmp/sync/infotainment-with-zafar.html" | sha256sum -c -
+          cp /tmp/sync/infotainment-with-zafar.html index.html
+          sha256sum index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Sync index.html (2026-12-11): 8 AM headlines video + UNSC Taliban story + WI-PAK-W 2nd T20I scorecard"
+          git push
