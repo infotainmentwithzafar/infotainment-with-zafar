@@ -1,0 +1,30 @@
+name: Sync index.html from release asset
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to download"
+        required: true
+        default: "temp-sync-2026-12-12-mdcat"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and verify hash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ inputs.tag }}" --repo infotainmentwithzafar/infotainment-with-zafar --pattern "infotainment-with-zafar.html" --dir /tmp/sync
+          echo "57288dc1a6d9bea469d4f769b1e1408c6515b5d44f95039224ba6f6e28d220db  /tmp/sync/infotainment-with-zafar.html" | sha256sum -c -
+          cp /tmp/sync/infotainment-with-zafar.html index.html
+          sha256sum index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Sync index.html (2026-12-12): MDCAT result-manipulation scandal"
+          git push
