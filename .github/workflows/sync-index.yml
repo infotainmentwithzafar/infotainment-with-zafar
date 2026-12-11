@@ -1,0 +1,29 @@
+name: sync-index
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download temp-sync-2026-12-11-1300 --pattern index.html --dir /tmp/sync
+          ls -l /tmp/sync/index.html
+          test "$(stat -c%s /tmp/sync/index.html)" = "38837027"
+          echo "b2a4c50fc769f92afccbb2eab4253dfc0d79ae9631ca3205208922ff15c8f984  /tmp/sync/index.html" | sha256sum -c -
+          echo "sha256 verified OK"
+          cp /tmp/sync/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          echo "Changed files:"
+          git diff --cached --name-only
+          git diff --cached --stat
+          git commit -m "Sync index.html (temp-sync-2026-12-11-1300)"
+          git push origin HEAD:main
