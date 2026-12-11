@@ -1,0 +1,21 @@
+name: Sync index.html
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        run: |
+          curl -L -o index.html https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-12-0100/index.html
+          echo "7ef5fb3c59b42083dfaf37abdfd9454092b22ad97c0243ee14bb637962c9effb  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html - 12 December 2026 01:00 PKT hourly update" || echo "nothing to commit"
+          git push
