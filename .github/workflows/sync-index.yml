@@ -1,0 +1,29 @@
+name: sync-index
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-index.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-index
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        run: |
+          curl -L --fail -o index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-12-headlines-0800/index.html"
+          echo "59b59774d841beb5695ba5d50e3752c5a477d8b7e401d125b6eac4fadac84496  index.html" | sha256sum -c -
+          ls -l index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Sync index.html headlines 2026-12-12 0800"
+          git push origin HEAD:main
