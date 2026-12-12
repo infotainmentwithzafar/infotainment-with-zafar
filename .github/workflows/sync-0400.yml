@@ -1,0 +1,27 @@
+name: Sync index 0400
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-0400.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download index.html from temp release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/sync-asset
+          gh release download temp-sync-2026-12-13-0400 --pattern index.html --dir /tmp/sync-asset --repo "$GITHUB_REPOSITORY"
+          cp /tmp/sync-asset/index.html ./index.html
+      - name: Commit and push index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-13 04:00" || echo "No changes to commit"
+          git push
