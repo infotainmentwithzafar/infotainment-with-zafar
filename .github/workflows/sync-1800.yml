@@ -1,0 +1,25 @@
+name: sync-1800
+"on":
+  push:
+    paths:
+      - ".github/workflows/sync-1800.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify release asset
+        run: |
+          curl -L -o /tmp/index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-12-1800/index.html"
+          echo "543dc1d1027a2df371f65794ee7ba80509e87c4ad721ab3a1b4694493dcff3db  /tmp/index.html" | sha256sum -c -
+          cp /tmp/index.html index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync site 2026-12-12 18:00"
+          git push
