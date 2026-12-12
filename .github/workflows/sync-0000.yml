@@ -1,0 +1,23 @@
+name: sync-0000
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download temp-sync-2026-12-13-0000 --pattern index.html --dir /tmp/sync --clobber
+      - name: Verify sha256
+        run: echo "040f727d75c385fb6e8555154f39a4380073411a0d00a20f9acdcfd5fac0385a  /tmp/sync/index.html" | sha256sum -c -
+      - name: Replace index.html and push
+        run: |
+          cp /tmp/sync/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-13 00:00"
+          git push
