@@ -1,0 +1,24 @@
+name: sync-1700
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/sync
+          gh release download temp-sync-2026-12-12-1700 --pattern index.html --dir /tmp/sync --clobber
+          echo "1239fdd9f2a2b5d50af246e49a9894b748185b1b93d5dbdf9dcb79b269daaab2  /tmp/sync/index.html" | sha256sum -c -
+          cp /tmp/sync/index.html ./index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "sync"
+          git push
