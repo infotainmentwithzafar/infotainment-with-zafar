@@ -1,0 +1,28 @@
+name: sync-2300
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-2300.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download temp-sync-2026-12-12-2300 --pattern index.html --output /tmp/new-index.html --clobber
+          echo "06698a940ec29cafafa92c14d47353ae11fdc193d8a4a882d42fa0c4939b5f78  /tmp/new-index.html" | sha256sum -c -
+          cp /tmp/new-index.html index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-12 23:00"
+          git push origin HEAD:main
