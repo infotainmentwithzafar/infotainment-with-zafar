@@ -1,0 +1,32 @@
+name: sync-2200
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-2200.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and verify sha256
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/sync
+          gh release download temp-sync-2026-12-12-2200 --repo "$GITHUB_REPOSITORY" --pattern index.html --dir /tmp/sync --clobber
+          echo "f294f1d1c2ace6e7f1ef3f5e44f9766adf619a5777aeb20ca432f3c1ce3bc164  /tmp/sync/index.html" | sha256sum -c -
+          cp /tmp/sync/index.html index.html
+      - name: Commit only index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "index.html already up to date"
+            exit 0
+          fi
+          git commit -m "Sync index.html 2026-12-12 2200"
+          git push
