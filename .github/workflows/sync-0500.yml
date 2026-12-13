@@ -1,0 +1,22 @@
+name: sync-0500
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release asset and replace index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-sync-2026-12-13-0500 --pattern index.html --output index.html.new --clobber
+          echo "af225529543b721726563609d8a4299a49242b9c1b848a871af3b4871de60e73  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-13 0500"
+          git push
