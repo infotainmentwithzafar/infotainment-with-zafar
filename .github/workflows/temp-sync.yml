@@ -1,0 +1,30 @@
+name: temp-sync
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/temp-sync.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-sync-2026-12-13-1300 --pattern index.html --dir /tmp/sync --clobber
+          echo "69902cf108f147af32fabe6133cc2aa981e93f27826700e500770fb5ffae285f  /tmp/sync/index.html" | sha256sum -c -
+          cp /tmp/sync/index.html index.html
+      - name: Commit and push index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes to index.html"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-13 13:00"
+          git push origin main
