@@ -1,0 +1,23 @@
+name: temp-sync-2026-12-14-0100
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/temp-sync-2026-12-14-0100.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace index.html
+        run: |
+          curl -L --fail -o /tmp/index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-14-0100/index.html"
+          echo "29ff8682466b7c5812640be3f297921d43ea3ec62f9ec1f8fe1c07c5fb223017  /tmp/index.html" | sha256sum -c -
+          cp /tmp/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-14 01:00"
+          git push
