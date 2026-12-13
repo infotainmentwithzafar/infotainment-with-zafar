@@ -1,0 +1,29 @@
+name: temp-sync
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/temp-sync.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /index.html
+          sparse-checkout-cone-mode: false
+      - name: Download and verify index.html
+        run: |
+          curl -fL "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-13-1400/index.html" -o index.html
+          echo "f323ba88a5674e0608f599a933181fba8eaa476a6bf48e6fcb62b970b31ae576  index.html" | sha256sum -c -
+          ls -lh index.html
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-13 14:00 PKT"
+          git push
