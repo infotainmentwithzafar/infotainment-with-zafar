@@ -1,0 +1,27 @@
+name: Sync hadith 20261213
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-hadith-20261213.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, verify and sync index.html
+        run: |
+          curl -L -o infotainment-with-zafar.html https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-13-hadith/infotainment-with-zafar.html
+          echo "5e6f319e6d3b6f6ce2522ae01631dec5f519bcebe71c5499c15a5e55229df0ac  infotainment-with-zafar.html" | sha256sum -c -
+          mv infotainment-with-zafar.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No changes to index.html"
+            exit 0
+          fi
+          git commit -m "Sync index.html (2026-12-13): Sahih al-Bukhari 6016 (Padosi)"
+          git push
