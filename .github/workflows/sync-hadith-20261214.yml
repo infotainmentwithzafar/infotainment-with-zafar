@@ -16,7 +16,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download temp-sync-2026-12-14-hadith --repo infotainmentwithzafar/infotainment-with-zafar --pattern "index.html" --output index-new.html --clobber
-          echo "66d412625eee80207639315d2bdf5fbdbc0e91f2b2d987149149bb4e3cc01add  index-new.html" | sha256sum -c -
+          echo "9c72ccc8013d69ee94cb4694d88bb9fd17122980ef85bdc2e550bc47096729c8  index-new.html" | sha256sum -c -
           mv index-new.html index.html
       - name: Commit and push on latest main
         run: |
