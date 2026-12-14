@@ -1,0 +1,26 @@
+name: sync-0700
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-0700.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download and verify index.html
+        run: |
+          curl -L --fail -o index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-14-0700/index.html"
+          echo "9d410ae6a8ff1edbf9c28560ae70373b4229621a060ee0ddb2f763efc87b1cc2  index.html" | sha256sum -c -
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-14 0700"
+          git push origin HEAD:main
