@@ -1,0 +1,26 @@
+name: temp-sync-2026-12-15-0100
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and commit index.html
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          cd /tmp/parts
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12; do
+            curl -fL --retry 3 -o "index.html.part$i" "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-15-0100/index.html.part$i"
+          done
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 > "$GITHUB_WORKSPACE/index.html"
+          cd "$GITHUB_WORKSPACE"
+          test "$(stat -c%s index.html)" = "64299824"
+          echo "c4deb6bba03cdc8b7f484ef10a042ec021115753d1927097e352abdde8cdb3c3  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-15 01:00"
+          git push origin HEAD:main
