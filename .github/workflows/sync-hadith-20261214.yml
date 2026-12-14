@@ -1,0 +1,34 @@
+name: sync-hadith-20261214
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Download new index.html from temp release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download temp-sync-2026-12-14-hadith --repo infotainmentwithzafar/infotainment-with-zafar --pattern "index.html" --output index-new.html --clobber
+          echo "66d412625eee80207639315d2bdf5fbdbc0e91f2b2d987149149bb4e3cc01add  index-new.html" | sha256sum -c -
+          mv index-new.html index.html
+      - name: Commit and push on latest main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Sync index.html (2026-12-14): Sahih al-Bukhari 6496 (Amanat)"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push rejected, rebasing on latest main (attempt $i)"
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+          done
+          exit 1
