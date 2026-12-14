@@ -1,0 +1,23 @@
+name: temp-sync-1900
+on: workflow_dispatch
+permissions: contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble index.html from release parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-14-1900 --repo infotainmentwithzafar/infotainment-with-zafar --dir /tmp/parts
+          cat /tmp/parts/index.html.part* > index.html
+          echo "9374a07abb22fd63b60a987053f55c15832f6dfaf83f0ca31b980c4f8b9bc7ee  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git add index.html
+          git commit -m "Hourly update 14 Dec 2026 19:00 PKT"
+          git push
