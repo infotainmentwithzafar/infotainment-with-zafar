@@ -1,6 +1,7 @@
 name: temp-sync-1900
 on: workflow_dispatch
-permissions: contents: write
+permissions:
+  contents: write
 jobs:
   sync:
     runs-on: ubuntu-latest
