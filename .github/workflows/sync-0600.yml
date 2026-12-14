@@ -1,0 +1,29 @@
+name: temp-sync-0600
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/sync-0600.yml"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify index.html
+        run: |
+          curl -L -f -o /tmp/index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-14-0600/index.html"
+          echo "212d62b679c6d2a74b7b45e01cbd71a55328c0e7c1ea43ab5538466b545dea46  /tmp/index.html" | sha256sum -c -
+          cp /tmp/index.html index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Sync index.html 2026-12-14 0600"
+          git push
