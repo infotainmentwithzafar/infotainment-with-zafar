@@ -13,11 +13,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-      - name: Race check - parent must be the headlines video commit
+          fetch-depth: 3
+      - name: Race check - ancestors must be our own commits
         run: |
-          echo "HEAD: $(git rev-parse HEAD)"
-          echo "Parent: $(git rev-parse HEAD~1)"
-          test "$(git rev-parse --short=7 HEAD~1)" = "ade5b52"
+          git log --oneline -3
+          test "$(git rev-parse --short=7 HEAD~1)" = "3efc753"
+          test "$(git rev-parse --short=7 HEAD~2)" = "ade5b52"
       - name: Download and verify index.html
         run: |
           curl -fL -o /tmp/index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-14-headlines/index.html"
