@@ -1,0 +1,26 @@
+name: temp-sync-1200
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download temp-sync-2026-12-14-1200 --pattern 'index.html.part*' --dir .
+          ls -l index.html.part*
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 > index.html
+          echo "size: $(stat -c%s index.html)"
+          test "$(stat -c%s index.html)" = "41097988"
+          echo "d8f2bf5173fce437cbae2b8fdb7d7fca70fe46c28755c3c3ca5c5bf27a8ee9e8  index.html" | sha256sum -c -
+          rm -f index.html.part*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-14 1200"
+          git push
