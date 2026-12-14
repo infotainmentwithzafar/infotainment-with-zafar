@@ -1,0 +1,35 @@
+name: Sync index
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Download and verify index.html
+        run: |
+          curl -L --fail -o index.html "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-14-0900/index.html"
+          echo "8366ec8f9bb57b99ebd8f16e946da08076e0007b26fee6da076652b5526ffab4  index.html" | sha256sum -c -
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp index.html /tmp/index.html.new
+          for i in 1 2 3; do
+            cp /tmp/index.html.new index.html
+            echo "8366ec8f9bb57b99ebd8f16e946da08076e0007b26fee6da076652b5526ffab4  index.html" | sha256sum -c -
+            git add index.html
+            if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+            git commit -m "Sync index.html - 14 December 2026 09:00 hourly update"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push rejected, rebuilding on latest main"
+            git fetch origin main
+            git reset --hard origin/main
+          done
+          exit 1
