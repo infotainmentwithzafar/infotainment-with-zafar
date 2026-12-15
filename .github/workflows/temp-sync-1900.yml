@@ -1,0 +1,38 @@
+name: temp-sync-1900
+on:
+  push:
+    paths:
+      - ".github/workflows/temp-sync-1900.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Download, assemble, verify, commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in $(seq -w 0 14); do
+            gh release download temp-sync-2026-12-15-1900 --repo "$GITHUB_REPOSITORY" --pattern "index.html.part$i" --dir /tmp/parts
+          done
+          ls -l /tmp/parts
+          rm -f /tmp/new-index.html
+          for i in $(seq -w 0 14); do
+            cat "/tmp/parts/index.html.part$i" >> /tmp/new-index.html
+          done
+          ls -l /tmp/new-index.html
+          test "$(stat -c%s /tmp/new-index.html)" = "74498260"
+          echo "ae29212046a3336d94c3252b748058c3f081f6bf48af8c7060948e1625d2839f  /tmp/new-index.html" | sha256sum -c -
+          mv /tmp/new-index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-15 19:00 PKT"
+          git push
