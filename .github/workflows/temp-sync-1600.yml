@@ -1,0 +1,28 @@
+name: temp-sync-1600
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download temp-sync-2026-12-15-1600 --pattern 'index.html.part*' --dir .
+      - name: Assemble and verify
+        run: |
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 > index.html
+          sha256sum index.html
+          echo "b7c1f975118e50b596d70762517c5b9e8e363e6bcd405835ddb125b6f745bbb7  index.html" | sha256sum -c -
+          rm -f index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13
+          ls -l index.html
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-15 16:00 PKT"
+          git push
