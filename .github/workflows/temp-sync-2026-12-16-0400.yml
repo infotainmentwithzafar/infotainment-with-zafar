@@ -1,0 +1,30 @@
+name: temp-sync-2026-12-16-0400
+on:
+  push:
+    paths:
+      - '.github/workflows/temp-sync-2026-12-16-0400.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-16-0400 --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 > index.html
+          test "$(stat -c%s index.html)" = "78881699"
+          echo "4110aabe3071dbdaf3e27c1b6ae8c15c5cc87b3f1362cb9e837fdc2d7edf7361  index.html" | sha256sum -c -
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html 2026-12-16 0400"
+          git push
