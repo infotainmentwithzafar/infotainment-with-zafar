@@ -1,0 +1,39 @@
+name: temp-sync-2026-12-15-0900
+on:
+  push:
+    paths:
+      - '.github/workflows/temp-sync.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download, reassemble, verify and commit index.html only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-15-0900 --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          test "$(ls /tmp/parts/index.html.part* | wc -l)" = "14"
+          cat /tmp/parts/index.html.part* > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "68441027"
+          echo "7527d5b226dd7a8e4efdd51a66f26eb7a2e19a2633199a5d5b742646083f9e05  index.html" | sha256sum -c -
+          sha256sum index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          echo "Staged files:"
+          git diff --cached --name-only
+          test "$(git diff --cached --name-only)" = "index.html"
+          git commit -m "Sync index.html 2026-12-15 09:00 PKT"
+          git push origin main
