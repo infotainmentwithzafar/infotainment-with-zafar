@@ -1,0 +1,28 @@
+name: sync-2026-12-15-2300
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-2026-12-15-2300.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-sync-2026-12-15-2300 --pattern 'index.html.part*'
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 > index.html.new
+          echo "963004db7206864896147c2cb65fb22e5d5fae89a7720d034fe46c6bb0bbe851  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+          rm index.html.part*
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync website 2026-12-15 23:00 PKT hourly update"
+          git push
