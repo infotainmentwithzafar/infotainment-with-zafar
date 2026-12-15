@@ -1,0 +1,35 @@
+name: temp-sync-2026-12-15-0700
+on:
+  push:
+    paths:
+      - '.github/workflows/temp-sync-2026-12-15-0700.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, reassemble and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13; do
+            gh release download temp-sync-2026-12-15-0700 --pattern "index.html.part$i" --dir /tmp/parts --clobber
+          done
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 > index.html
+          test "$(stat -c%s index.html)" = "68417510"
+          echo "6f74c20d3a53f32a77df8b8c29981b2b80e46bcddaa0b620a446d41551bb7d61  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No change to index.html"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-15 0700"
+          git push origin HEAD:main
