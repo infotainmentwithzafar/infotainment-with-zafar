@@ -1,0 +1,22 @@
+name: sync-2026-12-16-0600
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download temp-sync-2026-12-16-0600 -p 'index.html.part*'
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 index.html.part15 > index.html.new
+          echo "0ee06d3e953e65eef00f0a7d616e05d86922a12de30ffbdc9d9f55539e778d33  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+          rm -f index.html.part*
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-16 06:00 PKT"
+          git push
