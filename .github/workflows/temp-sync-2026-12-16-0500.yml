@@ -1,0 +1,31 @@
+name: temp-sync-2026-12-16-0500
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, assemble and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-16-0500 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 > /tmp/index.html.new
+          size=$(stat -c%s /tmp/index.html.new)
+          echo "size=$size"
+          test "$size" = "81288825"
+          echo "b484597777e20a428a5ddc2bf5a32e62abe416a3a6342f9c4960ccfddea4516b  /tmp/index.html.new" | sha256sum -c -
+          mv /tmp/index.html.new index.html
+      - name: Commit and push index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --porcelain
+          git commit -m "Sync index.html 2026-12-16 0500"
+          git push
