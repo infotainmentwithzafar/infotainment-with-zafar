@@ -1,0 +1,34 @@
+name: temp-sync-1200
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, assemble and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-16-1200 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 > /tmp/index.html.new
+          wc -c /tmp/index.html.new
+          echo "baa13aabd2e3910a63f02b01ad4add5a12cdc7e8c991ae0b65513ae3d4f748b5  /tmp/index.html.new" | sha256sum -c -
+          mv /tmp/index.html.new index.html
+      - name: Commit and push only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- index.html
+          git status --porcelain
+          staged=$(git diff --cached --name-only)
+          echo "Staged: $staged"
+          test "$staged" = "index.html"
+          git commit -m "Sync index.html (temp-sync-2026-12-16-1200)"
+          git push origin HEAD:main
