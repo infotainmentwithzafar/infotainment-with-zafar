@@ -1,0 +1,36 @@
+name: Temporary sync 2026-12-16 2000
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, assemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-16-2000 --repo "$GITHUB_REPOSITORY" --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 > index.html
+          ls -l index.html
+          echo "cad0577584613a6008e0b0058f213c13fe4401473486cc98b115886b25af61ca  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --porcelain
+          if git diff --cached --quiet; then
+            echo "No change to index.html"
+            exit 0
+          fi
+          git commit -m "Sync index.html 2026-12-16 20:00 PKT"
+          git push origin HEAD:main
