@@ -1,0 +1,40 @@
+name: temp-sync-1400
+"on":
+  push:
+    paths:
+      - ".github/workflows/temp-sync-1400.yml"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, assemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in 00 01 02 03 04 05 06 07; do
+            gh release download sync-2026-12-16-1400 --repo infotainmentwithzafar/infotainment-with-zafar --pattern "index.html.part$i" --dir /tmp/parts
+          done
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 > index.html
+          test "$(stat -c%s index.html)" = "40273582"
+          echo "fbbc1b0b2be45598907a9dc4c0bb2637039e0fa05ee3cd1e02d10e8134b8edc2  index.html" | sha256sum -c -
+          sha256sum index.html
+          wc -c index.html
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "index.html already up to date"
+            exit 0
+          fi
+          git commit -m "Sync index.html 2026-12-16 14:00 PKT"
+          git push origin HEAD:main
