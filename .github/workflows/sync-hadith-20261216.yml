@@ -1,0 +1,31 @@
+name: sync-hadith-20261216
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard against concurrent sync
+        run: |
+          BASE_TIME=$(git log -1 --format=%ct)
+          echo "base commit time $BASE_TIME"
+          if [ "$BASE_TIME" -gt 1797390120 ]; then echo "CONCURRENT SYNC LANDED AFTER EXPORT - ABORTING"; exit 1; fi
+      - name: Download parts and reassemble
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download temp-sync-2026-12-16-hadith --pattern 'index.html.part*'
+          ls -la index.html.part*
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 index.html.part15 > index.html.new
+          echo "b7c07686bf5654c0e478fa07533ac3ea213a243f6f860e3efbea8daef7d4732d  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+          rm -f index.html.part*
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html (2026-12-16): Sahih al-Bukhari 527 (daily hadith)" || { echo "no changes"; exit 0; }
+          git push origin HEAD:main
