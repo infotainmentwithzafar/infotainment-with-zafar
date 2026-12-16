@@ -1,0 +1,36 @@
+name: sync-2026-12-17-0400
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, concatenate, verify and replace index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in 00 01 02 03 04 05 06 07 08; do
+            gh release download sync-2026-12-17-0400 --pattern "index.html.part$i" --dir /tmp/parts --clobber
+          done
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 > /tmp/index.html.new
+          wc -c /tmp/index.html.new
+          echo "fb80545b85d7addd4faa15f99b3127cc4485dd03327e951dc96bce1e0fe5e299  /tmp/index.html.new" | sha256sum -c -
+          cp /tmp/index.html.new index.html
+      - name: Commit and push only index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to index.html"
+            exit 0
+          fi
+          git commit -m "Sync index.html 2026-12-17 0400"
+          git push
