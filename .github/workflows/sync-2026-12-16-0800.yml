@@ -1,0 +1,49 @@
+name: sync-2026-12-16-0800
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, reassemble, verify, replace index.html
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          base=https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/temp-sync-2026-12-16-0800
+          for i in $(seq -w 0 15); do
+            curl -fL --retry 3 -o "/tmp/parts/index.html.part$i" "$base/index.html.part$i"
+          done
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 > /tmp/index.html
+          size=$(stat -c%s /tmp/index.html)
+          echo "reassembled size: $size"
+          test "$size" = "83260429"
+          echo "251c0d7062f38048d31c65b71191ee0dc171c75bbb5318df555b9b71ff3c8bd3  /tmp/index.html" | sha256sum -c -
+          sha256sum /tmp/index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            cp /tmp/index.html index.html
+            git add index.html
+            if git diff --cached --quiet; then
+              echo "index.html already up to date"
+              exit 0
+            fi
+            git commit -m "Sync website update 2026-12-16 08:00 PKT"
+            if git push origin HEAD:main; then
+              echo "pushed on attempt $attempt"
+              git log -1 --oneline
+              exit 0
+            fi
+            echo "push failed on attempt $attempt, refreshing from origin/main"
+            git fetch origin main
+            git reset --hard origin/main
+            sleep 5
+          done
+          echo "push failed after 3 attempts"
+          exit 1
