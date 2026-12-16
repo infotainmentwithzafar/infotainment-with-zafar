@@ -1,0 +1,32 @@
+name: sync-2026-12-16-headlines
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assets
+          gh release download sync-2026-12-16-headlines-temp --dir /tmp/assets --pattern 'index.html.part*' --pattern 'headlines-2026-12-16-0800.mp4'
+          ls -l /tmp/assets
+          cat /tmp/assets/index.html.part00 /tmp/assets/index.html.part01 /tmp/assets/index.html.part02 /tmp/assets/index.html.part03 /tmp/assets/index.html.part04 /tmp/assets/index.html.part05 /tmp/assets/index.html.part06 /tmp/assets/index.html.part07 /tmp/assets/index.html.part08 /tmp/assets/index.html.part09 /tmp/assets/index.html.part10 /tmp/assets/index.html.part11 /tmp/assets/index.html.part12 /tmp/assets/index.html.part13 /tmp/assets/index.html.part14 /tmp/assets/index.html.part15 > index.html
+          ls -l index.html
+          echo "f7d227b99ea49d3b8eeebc0ec341ef57a88f00e0bd59895db28f519177880808  index.html" | sha256sum -c -
+          cp /tmp/assets/headlines-2026-12-16-0800.mp4 ./headlines-2026-12-16-0800.mp4
+          echo "6f4686058c2ac910116c584c218247366f58d37dc7bef44d6ea82323b1faaf37  headlines-2026-12-16-0800.mp4" | sha256sum -c -
+      - name: Commit index.html and headlines video
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-16-0800.mp4
+          git status --short
+          git commit -m "Sync 2026-12-16 08:00 headlines"
+          git push
