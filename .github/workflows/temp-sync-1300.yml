@@ -1,0 +1,27 @@
+name: temp-sync-1300
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, concatenate, verify and commit index.html only
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-16-1300 --pattern 'index.html.part*' --dir /tmp/parts --clobber
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 > index.html
+          ls -l index.html
+          echo "922762d9a30c889baf436fdef9365edf229437a85350c07c8897e567602d23d6  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Hourly sync 16 Dec 2026 13:00 PKT: update index.html"
+          git push
