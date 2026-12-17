@@ -1,0 +1,35 @@
+name: sync-0500
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-0500.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-17-0500 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 > /tmp/index.html
+          ls -l /tmp/index.html
+          echo "68fd578d5017424f0c6522db4d5939de602f615bae81cc2c0aaab55928280f03  /tmp/index.html" | sha256sum -c -
+          sha256sum /tmp/index.html
+          cp /tmp/index.html index.html
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Sync index.html sync-2026-12-17-0500"
+          git push
