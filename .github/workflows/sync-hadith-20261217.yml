@@ -1,0 +1,29 @@
+name: sync-hadith-20261217
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard against concurrent sync
+        run: |
+          base=$(git log -1 --format=%ct -- index.html)
+          echo "base index.html commit time=$base export=1797476460"
+          if [ "$base" -gt 1797476460 ]; then echo "ABORT: a newer index.html sync already landed"; exit 1; fi
+      - name: Download parts and reassemble
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download temp-sync-2026-12-17-hadith --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html.part*' --dir parts
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 > index.html
+          echo "c1dd25707eb8b663e1f814f46b403d573f8d53be4d9cdfdd7a63c55bf22c1797  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Sync index.html (2026-12-17): Sahih al-Bukhari 450 (Masjid)"
+          git push
