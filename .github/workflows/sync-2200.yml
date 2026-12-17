@@ -1,0 +1,33 @@
+name: sync-2200
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download sync-2026-12-17-2200 --pattern 'index.html.part*'
+      - name: Assemble and verify
+        run: |
+          ls -l index.html.part*
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 > index.html
+          sha256sum index.html
+          SIZE=$(stat -c%s index.html)
+          echo "size=$SIZE"
+          SHA=$(sha256sum index.html | cut -d' ' -f1)
+          echo "sha=$SHA"
+          if [ "$SHA" != "8926d4ab92848df9494bcec46f800ece0b71d29fcd2c45b21e174114b1cc12e3" ]; then echo "SHA MISMATCH"; exit 1; fi
+          if [ "$SIZE" != "49780399" ]; then echo "SIZE MISMATCH"; exit 1; fi
+          rm -f index.html.part*
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-17 22:00 PKT"
+          git push
+
