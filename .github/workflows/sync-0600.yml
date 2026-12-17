@@ -1,0 +1,29 @@
+name: sync-0600
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, verify, replace index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in 00 01 02 03 04 05 06 07 08; do gh release download sync-2026-12-17-0600 --pattern "index.html.part$i" --dir /tmp/parts; done
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 > /tmp/index.html
+          size=$(stat -c%s /tmp/index.html)
+          echo "size=$size"
+          test "$size" = "44950576"
+          echo "d423adbfbe81bf6fbe445f82183ccd4393e9efd89567be98a3a3d13d46c22b70  /tmp/index.html" | sha256sum -c -
+          cp /tmp/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html 2026-12-17 0600"
+          git push
