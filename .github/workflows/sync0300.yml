@@ -1,0 +1,36 @@
+name: sync0300
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble, verify, commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="sync-2026-12-19-0300" and .draft==true) | .id' | head -n 1)
+          echo "draft release id: $rid"
+          test -n "$rid"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets?per_page=100" > /tmp/assets.json
+          jq -r '.[].name' /tmp/assets.json
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11; do
+            aid=$(jq -r ".[] | select(.name==\"index.html.part$i\") | .id" /tmp/assets.json)
+            test -n "$aid"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "/tmp/parts/index.html.part$i"
+            ls -l "/tmp/parts/index.html.part$i"
+          done
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 > index.html
+          size=$(stat -c%s index.html)
+          echo "size: $size"
+          test "$size" = "59002521"
+          echo "4bf2072761628bb65ea490e3058057c67c40919eb883f54e64f777ea2c3af5bf  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-19 03:00 PKT"
+          git push
