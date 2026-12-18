@@ -1,0 +1,34 @@
+name: sync-1900
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-1900.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, verify, commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft and .name=="temp sync 1900") | .id' | head -1)
+          echo "release id=$id"
+          test -n "$id"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets" --paginate --jq '.[] | "\(.id) \(.name)"' > /tmp/list.txt
+          cat /tmp/list.txt
+          test "$(wc -l < /tmp/list.txt)" = "11"
+          while read -r aid name; do gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "/tmp/$name"; done < /tmp/list.txt
+          ls -l /tmp/index.html.part*
+          cat /tmp/index.html.part00 /tmp/index.html.part01 /tmp/index.html.part02 /tmp/index.html.part03 /tmp/index.html.part04 /tmp/index.html.part05 /tmp/index.html.part06 /tmp/index.html.part07 /tmp/index.html.part08 /tmp/index.html.part09 /tmp/index.html.part10 > index.html
+          test "$(stat -c%s index.html)" = "56806282"
+          echo "2334042a9611b4774cb90a13fa235ac964b07b46154bdcad3902042aba4a88cb  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-18 19:00 PKT"
+          git push
