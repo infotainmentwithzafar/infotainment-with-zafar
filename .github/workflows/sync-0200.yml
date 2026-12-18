@@ -1,0 +1,38 @@
+name: sync-0200
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-0200.yml']
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, verify, commit index.html only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rid=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft==true and .name=="sync-2026-12-19-0200") | .id' | head -n1)
+          echo "release id: $rid"
+          test -n "$rid"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets" --jq '.[] | "\(.name) \(.id)"' > /tmp/assets.txt
+          cat /tmp/assets.txt
+          while read -r name id; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "/tmp/parts/$name"
+          done < /tmp/assets.txt
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 > index.html
+          size=$(stat -c%s index.html)
+          echo "size: $size"
+          test "$size" = "58724125"
+          echo "38f5d39b7ac630b803461128e786639f51ccb647b7d11a3a8ea902c3643fcc4b  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-19 0200"
+          git push
