@@ -1,0 +1,35 @@
+name: temp-sync-0400
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and commit index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rel_id=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq '.[] | select(.tag_name=="temp-sync-2026-12-19-0400") | .id' | head -n 1)
+          echo "release_id=$rel_id"
+          test -n "$rel_id"
+          gh api "repos/${{ github.repository }}/releases/$rel_id/assets" --paginate --jq '.[] | [.name, (.id|tostring)] | @tsv' > /tmp/assets.tsv
+          cat /tmp/assets.tsv
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11; do
+            id=$(awk -v n="index.html.part$i" '$1==n{print $2}' /tmp/assets.tsv)
+            test -n "$id"
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "/tmp/parts/part$i"
+            ls -l "/tmp/parts/part$i"
+          done
+          cat /tmp/parts/part00 /tmp/parts/part01 /tmp/parts/part02 /tmp/parts/part03 /tmp/parts/part04 /tmp/parts/part05 /tmp/parts/part06 /tmp/parts/part07 /tmp/parts/part08 /tmp/parts/part09 /tmp/parts/part10 /tmp/parts/part11 > index.html
+          ls -l index.html
+          test "$(stat -c%s index.html)" = "59363394"
+          echo "4a3877dc5c20f26ed4d9837817bd1c30aae8978a8b27d89730ff80608ba5c718  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "no change"; else git commit -m "Sync index.html 2026-12-19 0400"; git push; fi
