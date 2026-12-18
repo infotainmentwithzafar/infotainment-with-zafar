@@ -1,0 +1,27 @@
+name: sync-index
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and reassemble
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-19-0100 --pattern 'index.html.part*'
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 > index.html.new
+          echo "a4a637309154b3af105606ceec3bc2a2ba8aca5917415127a92f9100cd84f0f3  index.html.new" | sha256sum -c -
+          test "$(stat -c%s index.html.new)" = "58406803"
+          mv index.html.new index.html
+          rm -f index.html.part*
+      - name: Commit
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-19 01:00 PKT"
+          git push
