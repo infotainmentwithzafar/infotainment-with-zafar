@@ -1,0 +1,54 @@
+name: sync-2026-12-18-2100
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download draft assets, reassemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, hashlib, sys
+          repo=os.environ['GITHUB_REPOSITORY']
+          token=os.environ['GH_TOKEN']
+          def get(url, accept='application/vnd.github+json'):
+              req=urllib.request.Request(url, headers={'Authorization':f'Bearer {token}','Accept':accept,'X-GitHub-Api-Version':'2022-11-28'})
+              return urllib.request.urlopen(req)
+          releases=json.load(get(f'https://api.github.com/repos/{repo}/releases?per_page=100'))
+          rel=None
+          for r in releases:
+              if r.get('draft') and (r.get('name')=='sync-2026-12-18-2100' or r.get('tag_name')=='sync-2026-12-18-2100'):
+                  rel=r; break
+          if not rel:
+              print('draft release not found', [(r.get('name'),r.get('tag_name'),r.get('draft')) for r in releases]); sys.exit(1)
+          assets={a['name']:a for a in rel.get('assets',[])}
+          print('assets', sorted(assets))
+          h=hashlib.sha256(); total=0
+          with open('index.html','wb') as out:
+              for i in range(11):
+                  name=f'index.html.part{i:02d}'
+                  if name not in assets:
+                      print('missing',name); sys.exit(1)
+                  data=get(assets[name]['url'],'application/octet-stream').read()
+                  print(name,len(data))
+                  out.write(data); h.update(data); total+=len(data)
+          print('size',total)
+          print('sha256',h.hexdigest())
+          if total!=57241391 or h.hexdigest()!='a6fd08389ea6990c5b3ea0c56eb7dd53718f67a2082942afd858ec3cd166fe1f':
+              print('VERIFICATION MISMATCH'); sys.exit(1)
+          print('VERIFIED')
+          PY
+      - name: Commit and push index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-18 21:00 PKT"
+          git push origin main
