@@ -1,0 +1,30 @@
+name: sync-1800
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-19-1800 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          rm -f /tmp/index.html
+          for i in $(seq -w 0 12); do cat "/tmp/parts/index.html.part$i" >> /tmp/index.html; done
+          ls -l /tmp/index.html
+          test "$(stat -c%s /tmp/index.html)" = "63552595"
+          echo "e5d43c32fe478a0556d07ba33b9321d772eaa00e6b0f0bc0b19479042807fbe9  /tmp/index.html" | sha256sum -c -
+          cp /tmp/index.html index.html
+      - name: Commit index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html 2026-12-19 1800"
+          git push
