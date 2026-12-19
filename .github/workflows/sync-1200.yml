@@ -1,0 +1,38 @@
+name: sync-1200
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble, verify, commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euxo pipefail
+          mkdir -p parts
+          if ! gh release download sync-2026-12-19-1200 --dir parts --pattern 'index.html.part*'; then
+            RID=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="sync-2026-12-19-1200") | .id' | head -n1)
+            echo "draft release id: $RID"
+            test -n "$RID"
+            gh api "repos/$GITHUB_REPOSITORY/releases/$RID/assets" --jq '.[] | "\(.id) \(.name)"' > assets.txt
+            cat assets.txt
+            while read -r AID ANAME; do gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$AID" > "parts/$ANAME"; done < assets.txt
+          fi
+          ls -l parts
+          test "$(ls parts/index.html.part* | wc -l)" -eq 12
+          cat parts/index.html.part* > index.html
+          SIZE=$(stat -c%s index.html)
+          echo "size=$SIZE"
+          test "$SIZE" -eq 61610253
+          echo "a130a7c4ec849c80db79de53715149cb27eb71438b9302a771f7fbe0938e834d  index.html" | sha256sum -c -
+          rm -rf parts assets.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2026-12-19 12:00 PKT"
+          git push
+          echo "sync commit: $(git rev-parse HEAD)"
