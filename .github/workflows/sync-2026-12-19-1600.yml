@@ -1,0 +1,28 @@
+name: sync-2026-12-19-1600
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-2026-12-19-1600.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and reassemble
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-sync-2026-12-19-1600 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 > index.html
+          test "$(stat -c%s index.html)" = "62761950"
+          echo "69695186cba7cb0d71f53908755094677b9c0141d378a603d43fc03f6edf2b79  index.html" | sha256sum -c -
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-19 16:00 PKT"
+          git push
