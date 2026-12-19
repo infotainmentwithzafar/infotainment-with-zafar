@@ -1,0 +1,29 @@
+name: sync-2026-12-19-headlines
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/assets
+          gh release download sync-2026-12-19-headlines-temp --dir /tmp/assets --clobber
+          ls -l /tmp/assets
+      - name: Reassemble and verify checksums
+        run: |
+          cat /tmp/assets/index.html.part00 /tmp/assets/index.html.part01 /tmp/assets/index.html.part02 /tmp/assets/index.html.part03 /tmp/assets/index.html.part04 /tmp/assets/index.html.part05 /tmp/assets/index.html.part06 /tmp/assets/index.html.part07 /tmp/assets/index.html.part08 /tmp/assets/index.html.part09 /tmp/assets/index.html.part10 /tmp/assets/index.html.part11 > index.html
+          cp /tmp/assets/headlines-2026-12-19-0800.mp4 headlines-2026-12-19-0800.mp4
+          echo "ff2e702b95dc6848ff88353022f62d52e6e8f943c505c581493c954979ae5020  index.html" | sha256sum -c -
+          echo "31478101d9ec55e918e16b7c44e309ca255ad66735949aeb4ac70f43fead3144  headlines-2026-12-19-0800.mp4" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-19-0800.mp4
+          git commit -m "Sync headlines 2026-12-19 08:00 PKT"
+          git push origin HEAD:main
