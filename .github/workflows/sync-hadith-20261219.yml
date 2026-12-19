@@ -1,0 +1,38 @@
+name: sync-hadith-20261219
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Guard, reassemble, verify and push index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(git log -1 --format=%ct -- index.html)
+          echo "Latest index.html commit timestamp: $latest"
+          if [ "$latest" -gt 1797649308 ]; then
+            echo "Concurrent sync landed after guard epoch 1797649308; exiting without pushing."
+            exit 0
+          fi
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-19-hadith --repo "$GITHUB_REPOSITORY" --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 > index.html
+          size=$(stat -c%s index.html)
+          echo "Size: $size"
+          if [ "$size" != "60280806" ]; then echo "Size mismatch"; exit 1; fi
+          echo "f5ce36a36f8d426aa2a65bf75aaa5167d920f734e8ea04173bc5aa9538e36e79  index.html" | sha256sum -c -
+          if git diff --quiet -- index.html; then echo "index.html unchanged; no-op."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html (2026-12-19): Sahih al-Bukhari 5027 (daily hadith)"
+          git push origin HEAD:main
