@@ -1,0 +1,36 @@
+name: sync-0100
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-0100.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts assemble verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download sync-2026-12-20-0100 --pattern 'index.html.part*' --dir parts
+          ls -l parts
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "65759373"
+          sha=$(sha256sum index.html | cut -d' ' -f1)
+          echo "sha256=$sha"
+          test "$sha" = "89afca0f25208c750486eff7d2cd1e1fcd7497cba16b4ce1f5d4e017ea46f720"
+          echo "size and sha256 OK"
+      - name: Commit only index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --porcelain
+          git commit -m "Sync index.html 2026-12-20 0100" || echo "nothing to commit"
+          git push
