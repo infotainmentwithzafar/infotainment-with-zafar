@@ -1,0 +1,24 @@
+name: temp-sync
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download temp-sync-2026-12-19-0700 --pattern 'index.html.part*' --dir /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 > index.html
+          echo "58838f1b9404612e7620bc3a76c38fdcdae688cc2b07cc2ca8f063e77f7df85d  index.html" | sha256sum -c -
+          ls -l index.html
+      - name: Commit and push
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-19 07:00 PKT"
+          git push
