@@ -1,0 +1,30 @@
+name: sync-1000
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-1000.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-20-1000 --pattern 'index.html.part*'
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 > index.html.new
+          echo "68113808  index.html.new" | awk '{print $1}' 
+          test "$(stat -c%s index.html.new)" = "68113808"
+          echo "64af101f260b03c2f59bb611b8676e9c5bcc50e0ed0472e22a9d60e108a16493  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+          rm -f index.html.part*
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync website 2026-12-20 10:00 PKT"
+          git push
