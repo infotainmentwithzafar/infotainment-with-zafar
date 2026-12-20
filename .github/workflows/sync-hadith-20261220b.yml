@@ -1,0 +1,37 @@
+name: sync-hadith-20261220b
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard, download parts, assemble index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          base_time=$(git log -1 --format=%ct -- index.html)
+          echo "base index.html commit time: $base_time"
+          if [ "$base_time" -gt 1797737361 ]; then
+            echo "CONCURRENT SYNC NEWER THAN EXPORT - ABORTING"
+            exit 1
+          fi
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-20-hadith2 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 > index.html.new
+          echo "d7158bd4f22c6131e6070bc17ac242c9b113e5bdb75b5d00e36cdd3360bb4c03  index.html.new" | sha256sum -c -
+          grep -c "Sahih al-Bukhari 69" index.html.new
+          mv index.html.new index.html
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Sync index.html (2026-12-20): Sahih al-Bukhari 69 daily hadith"
+          git push
