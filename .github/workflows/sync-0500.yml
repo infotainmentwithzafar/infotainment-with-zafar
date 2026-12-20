@@ -1,0 +1,32 @@
+name: sync-0500
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-0500.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, reassemble, verify, commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12; do
+            gh release download sync-2026-12-20-0500 --pattern "index.html.part$i" --dir parts --clobber
+          done
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 > index.html
+          ls -l index.html
+          echo "a8fccf471413087719ec413f93541f89b4c5c2fb6b520e0cf46a25b9d7533699  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-20 0500 PKT"
+          git push origin HEAD:main
