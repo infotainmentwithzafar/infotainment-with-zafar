@@ -1,0 +1,26 @@
+name: sync-0100
+"on": workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download sync-2026-12-21-0100 --pattern 'index.html.part*'
+      - name: Concatenate and verify
+        run: |
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 > index.html
+          test "$(stat -c%s index.html)" = "72887532"
+          echo "a2073e0825fb3d53ee9d1e43347a607d5f3ceeb11f7359207ee39bb7cf57f37f  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          rm -f index.html.part*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-21 01:00"
+          git push
