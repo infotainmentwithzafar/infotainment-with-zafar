@@ -1,0 +1,29 @@
+name: sync-0200
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-0200.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download sync-2026-12-21-0200 --pattern 'index.html.part*' --dir parts
+          ls -l parts
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 parts/index.html.part13 > index.html
+          test "$(stat -c%s index.html)" = "72946638"
+          echo "33cc1a89ac34d57956bb3f27ec2c473119c4e794e04ee02b1bf2a3bad7e9dc4f  index.html" | sha256sum -c -
+      - name: Commit index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-21 0200 PKT" || echo "no changes"
+          git push
