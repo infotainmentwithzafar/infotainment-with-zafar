@@ -1,0 +1,26 @@
+name: sync-headlines
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets and assemble
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-20-headlines-temp --pattern 'index.html.part*' --pattern 'headlines-2026-12-20-0800.mp4' --dir /tmp/assets
+          cat /tmp/assets/index.html.part00 /tmp/assets/index.html.part01 /tmp/assets/index.html.part02 /tmp/assets/index.html.part03 /tmp/assets/index.html.part04 /tmp/assets/index.html.part05 /tmp/assets/index.html.part06 /tmp/assets/index.html.part07 /tmp/assets/index.html.part08 /tmp/assets/index.html.part09 /tmp/assets/index.html.part10 /tmp/assets/index.html.part11 /tmp/assets/index.html.part12 > index.html
+          echo "bf4b2fe38ea23dcac9e1c7113bd840077384344df6232fdf5e62380993d8f393  index.html" | sha256sum -c -
+          cp /tmp/assets/headlines-2026-12-20-0800.mp4 headlines-2026-12-20-0800.mp4
+          echo "ae8693c1162bfa378353e9155d0217242af753af0e44e913e07e1f948b2fb51b  headlines-2026-12-20-0800.mp4" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-20-0800.mp4
+          git commit -m "Sync website + headlines video 2026-12-20 08:00"
+          git push
