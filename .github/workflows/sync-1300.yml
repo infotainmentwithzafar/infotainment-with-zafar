@@ -1,0 +1,35 @@
+name: sync-1300
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-1300.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13; do
+            gh release download sync-2026-12-20-1300 --repo "$GITHUB_REPOSITORY" --pattern "index.html.part$i" --dir /tmp/parts --clobber
+          done
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "69109233"
+          echo "d54bc954d8721d650b42c7cada7c959ec34a237bc5096b8ce03637e18a1461d4  index.html" | sha256sum -c -
+      - name: Commit index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-20 1300"
+          git push
