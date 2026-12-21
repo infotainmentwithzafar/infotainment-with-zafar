@@ -1,0 +1,30 @@
+name: sync-1700
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-1700.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-21-1700 --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html.part*' --dir /tmp/parts
+          ls -la /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 > index.html
+          ls -la index.html
+          echo "af934083b3e05c4fa4ebfef32fdaa03aa8a57a7996faecb500e54af9e0b20647  index.html" | sha256sum -c -
+          test "$(stat -c%s index.html)" = "77827342"
+      - name: Commit index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-21 17:00 PKT"
+          git push
