@@ -1,0 +1,33 @@
+name: sync-1800
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-1800.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, reassemble, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-21-1800 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 > /tmp/index.html.new
+          size=$(stat -c%s /tmp/index.html.new)
+          echo "size=$size"
+          test "$size" = "78288440"
+          echo "f5945b5299f884eb5cc0849effc7435e374ea615abfd68cae4526f1731398299  /tmp/index.html.new" | sha256sum -c -
+          cp /tmp/index.html.new index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html 2026-12-21 18:00"
+          git push
