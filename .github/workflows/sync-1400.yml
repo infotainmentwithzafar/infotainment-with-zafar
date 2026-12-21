@@ -1,0 +1,39 @@
+name: sync-1400
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-1400.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, assemble, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-21-1400 --repo "$GITHUB_REPOSITORY" --dir /tmp/parts --pattern "index.html.part*"
+          ls -l /tmp/parts
+          for i in $(seq -w 0 14); do cat "/tmp/parts/index.html.part$i"; done > index.html.tmp
+          mv index.html.tmp index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "76908300"
+          sha=$(sha256sum index.html | awk '{print $1}')
+          echo "sha256=$sha"
+          test "$sha" = "a653b3ff886f1372cf1c934ddc65b3ad2c888cb373c5856b97c25d78abf3338b"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-21 1400"
+          git push origin main
+          git rm .github/workflows/sync-1400.yml
+          git commit -m "Remove temporary sync workflow"
+          git push origin main
