@@ -1,0 +1,35 @@
+name: sync-1400
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts and assemble
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-23-1400 --repo "$GITHUB_REPOSITORY" --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "80344025"
+          echo "7f85cebb27c10f5bba80a9d169937766b3473fb792ce2e9023ae13a5174e78a6  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-23 14:00 PKT"
+          git push origin main
