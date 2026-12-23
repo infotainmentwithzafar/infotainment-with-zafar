@@ -1,0 +1,38 @@
+name: sync-hadith-20261223
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-hadith-20261223.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard against concurrent sync
+        run: |
+          BASE=$(git log -1 --format=%ct -- index.html)
+          echo "base=$BASE export=1797993200"
+          if [ "$BASE" -gt 1797993200 ]; then echo "Concurrent sync already landed; aborting"; exit 1; fi
+      - name: Download parts and reassemble
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download temp-sync-2026-12-23-hadith --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html.part*'
+          ls -l index.html.part*
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 > index.html.new
+          echo "936d0b087e11f84fe60b8508f9ae188d92b22c3b7c2d2430554d87e1b3aac631  index.html.new" | sha256sum -c -
+          grep -c "Sahih al-Bukhari 10" index.html.new
+          mv index.html.new index.html
+          rm -f index.html.part*
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git add index.html
+          git commit -m "Sync index.html (2026-12-23): Sahih al-Bukhari 10 (Daily Hadith)" || echo "no changes"
+          git push
