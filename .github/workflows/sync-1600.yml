@@ -1,0 +1,43 @@
+name: sync-1600
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="sync-2026-12-23-1600") | .id' | head -n 1)
+          echo "release_id=$release_id"
+          test -n "$release_id"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --paginate --jq '.[] | "\(.id) \(.name)"' > assets.txt
+          cat assets.txt
+          test "$(wc -l < assets.txt)" -eq 16
+          while read -r asset_id asset_name; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "parts/$asset_name"
+          done < assets.txt
+          ls -l parts
+          for i in $(seq -w 0 15); do cat "parts/index.html.part$i"; done > index.html.new
+          size=$(stat -c%s index.html.new)
+          echo "size=$size"
+          test "$size" -eq 81191239
+          sha=$(sha256sum index.html.new | cut -d' ' -f1)
+          echo "sha256=$sha"
+          test "$sha" = "3e0abeea9a467cb6ee7020559f56babb8c5fa8263beb37c155f8262b9c663a53"
+          mv index.html.new index.html
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html 2026-12-23 16:00 PKT"
+          git push
