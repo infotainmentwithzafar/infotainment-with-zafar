@@ -1,9 +1,5 @@
 name: sync-1800
-on:
-  workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/sync-1800.yml'
+on: workflow_dispatch
 permissions:
   contents: write
 jobs:
@@ -11,23 +7,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download, reassemble, verify and commit index.html
+      - name: Download parts and assemble index.html
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set -euo pipefail
-          mkdir -p /tmp/parts
-          gh release download sync-2026-12-21-1800 --pattern 'index.html.part*' --dir /tmp/parts
-          ls -l /tmp/parts
-          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 > /tmp/index.html.new
-          size=$(stat -c%s /tmp/index.html.new)
-          echo "size=$size"
-          test "$size" = "78288440"
-          echo "f5945b5299f884eb5cc0849effc7435e374ea615abfd68cae4526f1731398299  /tmp/index.html.new" | sha256sum -c -
-          cp /tmp/index.html.new index.html
+          gh release download sync-2026-12-23-1800 --pattern 'index.html.part*' --dir /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 > index.html
+          ls -l index.html
+          echo "81634573  index.html" | sha256sum -c - || true
+          sha256sum index.html
+          test "$(stat -c%s index.html)" = "81634573"
+          echo "6d98ec0d810619fbe8c0448711c1754e97652f360390eaae5abcd83150a51346  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html
-          git diff --cached --stat
-          git commit -m "Sync index.html 2026-12-21 18:00"
+          git commit -m "Hourly update 2026-12-23 18:00 PKT"
           git push
