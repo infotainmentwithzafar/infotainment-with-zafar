@@ -1,0 +1,33 @@
+name: sync-headlines-20261223
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/sync
+          gh release download sync-2026-12-23-headlines --pattern 'index.html.part*' --pattern 'headlines-2026-12-23-0800.mp4' --dir /tmp/sync
+          ls -l /tmp/sync
+      - name: Assemble and verify
+        run: |
+          cat /tmp/sync/index.html.part* > index.html
+          cp /tmp/sync/headlines-2026-12-23-0800.mp4 .
+          size=$(stat -c%s index.html)
+          echo "index.html size: $size"
+          test "$size" = "78287783"
+          echo "61b070cab0e215c4309d5be53358dc32bf630b47e22b57de5be666cccefee1b8  index.html" | sha256sum -c -
+          echo "b1a54b5e9a9838638e2c6163093f63c0994971edeb76a2b355e47d5974a5736f  headlines-2026-12-23-0800.mp4" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-23-0800.mp4
+          git commit -m "Sync headlines 2026-12-23 08:00"
+          git push
