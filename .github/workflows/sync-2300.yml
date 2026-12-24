@@ -1,0 +1,42 @@
+name: sync-2300
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets, assemble and verify index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          release_id=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq '[.[] | select(.tag_name == "sync-2026-12-24-2300" and .draft == true)][0].id')
+          echo "Draft release id: $release_id"
+          test -n "$release_id"
+          test "$release_id" != "null"
+          gh api "repos/${{ github.repository }}/releases/$release_id/assets" --paginate --jq '.[] | [.name, (.id | tostring)] | @tsv' > /tmp/assets.tsv
+          cat /tmp/assets.tsv
+          test "$(wc -l < /tmp/assets.tsv)" -eq 18
+          while IFS=$(printf '\t') read -r name asset_id; do
+            echo "Downloading $name ($asset_id)"
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$asset_id" > "/tmp/parts/$name"
+          done < /tmp/assets.tsv
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 /tmp/parts/index.html.part17 > index.html
+          size=$(stat -c%s index.html)
+          echo "Size: $size"
+          test "$size" -eq 90850825
+          echo "e8aed44683770fb68bc27f3b43a00f1fb1c1ff677d893b4540eeb969d7bd5f0f  index.html" | sha256sum -c -
+      - name: Commit index.html only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2026-12-24 23:00 PKT"
+          git push
