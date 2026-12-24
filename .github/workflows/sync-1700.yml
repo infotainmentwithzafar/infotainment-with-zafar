@@ -1,0 +1,36 @@
+name: sync-1700
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-1700.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release parts and assemble index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          gh release download sync-2026-12-24-1700 --dir parts
+          ls -l parts
+          cat parts/index.html.part* > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "88994038"
+          echo "d087182254a6d70fcd712eda869a4e71d1ebe2c1d660083344a5ea5cca51d9fe  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --porcelain
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Sync 17:00 edition 2026-12-24"
+          git push
