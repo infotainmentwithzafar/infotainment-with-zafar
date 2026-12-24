@@ -1,0 +1,31 @@
+name: Sync headlines 2026-12-24
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download sync-2026-12-24-headlines --dir sync-assets
+      - name: Assemble and verify
+        run: |
+          set -euo pipefail
+          cat sync-assets/index.html.part00 sync-assets/index.html.part01 sync-assets/index.html.part02 sync-assets/index.html.part03 sync-assets/index.html.part04 sync-assets/index.html.part05 sync-assets/index.html.part06 sync-assets/index.html.part07 sync-assets/index.html.part08 sync-assets/index.html.part09 sync-assets/index.html.part10 sync-assets/index.html.part11 sync-assets/index.html.part12 sync-assets/index.html.part13 sync-assets/index.html.part14 sync-assets/index.html.part15 sync-assets/index.html.part16 > index.html
+          cp sync-assets/headlines-2026-12-24-0800.mp4 headlines-2026-12-24-0800.mp4
+          test "$(stat -c%s index.html)" = "85743068"
+          echo "c595efaddaab828d7a5eb5004f7c1bad8df62bf80c95b4c7eb6f846fa0d758e8  index.html" | sha256sum -c -
+          test "$(stat -c%s headlines-2026-12-24-0800.mp4)" = "5381351"
+          echo "9fd2d0a24400fb235d060a7d831ac98c27bb8d204755d23ad2b0783bef08cbd3  headlines-2026-12-24-0800.mp4" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-24-0800.mp4
+          git commit -m "Sync headlines video 2026-12-24 08:00 PKT"
+          git push
