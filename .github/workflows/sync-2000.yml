@@ -1,0 +1,35 @@
+name: sync-2000
+"on":
+  push:
+    paths:
+      - '.github/workflows/sync-2000.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, assemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-24-2000 --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          test "$(ls /tmp/parts/index.html.part* | wc -l)" -eq 18
+          cat /tmp/parts/index.html.part* > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" -eq 89776233
+          echo "db67ad961b68788f71e2f75bc9df81e76783167030abedbb60465a407e756e2f  index.html" | sha256sum -c -
+      - name: Commit index.html only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-24 20:00"
+          git push
