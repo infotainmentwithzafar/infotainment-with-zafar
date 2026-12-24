@@ -1,0 +1,41 @@
+name: sync-1100
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          release_id=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq '.[] | select(.draft==true and .tag_name=="sync-2026-12-24-1100") | .id' | head -n 1)
+          echo "release_id=$release_id"
+          test -n "$release_id"
+          gh api "repos/${{ github.repository }}/releases/$release_id/assets" --paginate > assets.json
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16; do
+            name="index.html.part$i"
+            id=$(jq -r --arg n "$name" '.[] | select(.name==$n) | .id' assets.json)
+            echo "$name id=$id"
+            test -n "$id"
+            test "$id" != "null"
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "parts/$name"
+          done
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 parts/index.html.part13 parts/index.html.part14 parts/index.html.part15 parts/index.html.part16 > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "86992372"
+          echo "149d3d351457ac107512f99d078c2e83abe1a54b986b851624601ef4c60154e8  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync 2026-12-24 11:00 PKT"
+          git push
