@@ -1,0 +1,37 @@
+name: sync-hadith-20261224
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-hadith-20261224.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard against concurrent newer sync
+        run: |
+          base=$(git log -1 --format=%ct -- index.html)
+          echo "base index.html commit time: $base, export epoch: 1798081311"
+          if [ "$base" -gt 1798081311 ]; then echo "ABORT: a newer sync already landed"; exit 1; fi
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-24-hadith --pattern 'index.html.part*' --dir /tmp/parts
+          ls -la /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 > index.html
+          echo "6a97a2a0c5134986933aa9a422da38ef6e9272bda3eecabd166227c915665c88  index.html" | sha256sum -c -
+          grep -q "6464" index.html && echo "Bukhari 6464 present"
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes to index.html"; exit 0; fi
+          git commit -m "Sync index.html (2026-12-24): Sahih al-Bukhari 6464 (Daily Hadith)"
+          git push
