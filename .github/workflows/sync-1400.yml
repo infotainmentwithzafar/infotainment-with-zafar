@@ -1,0 +1,42 @@
+name: sync-1400
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-1400.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release parts and assemble index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="sync-2026-12-25-1400") | .id' | head -n 1)
+          echo "release_id=$release_id"
+          test -n "$release_id"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --paginate --jq '.[] | [.name, (.id|tostring)] | @tsv' > assets.tsv
+          cat assets.tsv
+          while IFS=$'\t' read -r name asset_id; do
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "parts/$name"
+          done < assets.tsv
+          ls -l parts
+          : > index.html
+          for i in $(seq -w 0 18); do cat "parts/index.html.part$i" >> index.html; done
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "94630721"
+          echo "c0021f8caf80eb1f1c8ab04b0312750822825215d635e06a2ee853c599038948  index.html" | sha256sum -c -
+      - name: Commit index.html only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-25 1400"
+          git push
