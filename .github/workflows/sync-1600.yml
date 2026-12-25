@@ -1,0 +1,43 @@
+name: sync-1600
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-1600.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft assets and reassemble
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rel_id=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.tag_name=="sync-2026-12-25-1600") | .id' | head -n1)
+          echo "release id: $rel_id"
+          test -n "$rel_id"
+          gh api "repos/${{ github.repository }}/releases/$rel_id/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' > /tmp/assets.txt
+          cat /tmp/assets.txt
+          test "$(wc -l < /tmp/assets.txt)" = "19"
+          while read -r id name; do gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "/tmp/parts/$name"; done < /tmp/assets.txt
+          ls -l /tmp/parts
+          for i in $(seq -w 0 18); do cat "/tmp/parts/index.html.part$i"; done > index.html.new
+          mv index.html.new index.html
+          size=$(stat -c%s index.html)
+          echo "size: $size"
+          test "$size" = "95070968"
+          echo "12b29293217ceb52347c27c2710d5f2e3dd46f35590b215daa0c11a3153dea84  index.html" | sha256sum -c -
+          sha256sum index.html
+      - name: Commit index.html only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Hourly update 2026-12-25 16:00 PKT"
+          git push
