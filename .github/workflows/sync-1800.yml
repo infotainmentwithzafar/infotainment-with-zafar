@@ -1,0 +1,30 @@
+name: sync-1800
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-25-1800 --pattern 'index.html.part*'
+          ls -l index.html.part*
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 index.html.part15 index.html.part16 index.html.part17 index.html.part18 > index.html
+          rm index.html.part*
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "95585384"
+          echo "c1c877d4e97978505ffcf8fcebf6fd8bac542f9022184264cbd5e36bad48f215  index.html" | sha256sum -c -
+      - name: Commit index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2026-12-25 1800"
+          git push
