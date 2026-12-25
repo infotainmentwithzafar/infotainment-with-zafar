@@ -1,0 +1,41 @@
+name: sync-1000
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rel_id=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft == true and .tag_name == "sync-2026-12-25-1000") | .id' | head -n 1)
+          echo "draft release id: $rel_id"
+          test -n "$rel_id"
+          gh api "repos/${{ github.repository }}/releases/$rel_id/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' > /tmp/assets.txt
+          cat /tmp/assets.txt
+          test "$(wc -l < /tmp/assets.txt)" -eq 18
+          while read -r aid name; do
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$aid" > "/tmp/parts/$name"
+          done < /tmp/assets.txt
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 /tmp/parts/index.html.part17 > index.html
+          size=$(stat -c%s index.html)
+          echo "size: $size"
+          test "$size" = "93492108"
+          echo "da85583ec154a9d126bd4833962f8c68f3029bc362e3077edaacba8dfa651d13  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-25 10:00 PKT"
+          git push
