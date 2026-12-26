@@ -1,0 +1,37 @@
+name: sync-hadith-20261226
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-hadith-20261226.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard against concurrent newer sync
+        run: |
+          base=$(git log -1 --format=%ct -- index.html)
+          echo "base index.html commit time: $base"
+          if [ "$base" -gt 1798254098 ]; then echo "ABORT: concurrent sync newer than export"; exit 1; fi
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-26-hadith --pattern 'index.html.part*' --dir /tmp/parts
+          ls -la /tmp/parts
+          cat /tmp/parts/index.html.part* > index.html
+          echo "45cb92ff03bbbee29347bbd9767362f0b86b8d7d54f2c0d7b505fa00fa53fe56  index.html" | sha256sum -c -
+          grep -c "Sahih al-Bukhari 6116" index.html
+      - name: Commit and push index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git commit -m "Sync index.html (2026-12-26): Sahih al-Bukhari 6116 (Daily Hadith)"
+          git push
