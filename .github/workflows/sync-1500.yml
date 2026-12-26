@@ -1,0 +1,32 @@
+name: sync-1500
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and assemble index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-26-1500 --repo infotainmentwithzafar/infotainment-with-zafar --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          for i in $(seq -w 0 19); do cat "/tmp/parts/index.html.part$i"; done > index.html.new
+          mv index.html.new index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "100731717"
+          echo "78c33e74466284215913b3944e5f748571ef7649a69642b0922599d138408eb9  index.html" | sha256sum -c -
+      - name: Commit and push index.html
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-26 1500"
+          git push
