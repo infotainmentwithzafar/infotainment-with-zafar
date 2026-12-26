@@ -1,0 +1,47 @@
+name: sync-1400
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-1400.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release parts, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          if ! gh release download sync-2026-12-26-1400 --repo "$GITHUB_REPOSITORY" --pattern 'index.html.part*' --dir /tmp/parts; then
+            echo "gh release download failed, falling back to API asset download"
+            rel_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="sync-2026-12-26-1400") | .id' | head -n1)
+            echo "release id: $rel_id"
+            test -n "$rel_id"
+            gh api "repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' > /tmp/assets.txt
+            cat /tmp/assets.txt
+            while read -r aid aname; do
+              gh api -H 'Accept: application/octet-stream' "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "/tmp/parts/$aname"
+            done < /tmp/assets.txt
+          fi
+          ls -l /tmp/parts
+          : > /tmp/index.html
+          for i in $(seq -w 0 19); do
+            cat "/tmp/parts/index.html.part$i" >> /tmp/index.html
+          done
+          size=$(stat -c%s /tmp/index.html)
+          echo "size=$size"
+          test "$size" = "100464825"
+          sha=$(sha256sum /tmp/index.html | awk '{print $1}')
+          echo "sha256=$sha"
+          test "$sha" = "adcb0ae61ad6e5a57c931d54119c0841790422c43d47b7eba0b7c4b82c68bec5"
+          cp /tmp/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html 2026-12-26 14:00 PKT"
+          git push
