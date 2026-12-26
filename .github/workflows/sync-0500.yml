@@ -1,0 +1,47 @@
+name: sync-0500
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-0500.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download draft assets, verify and commit index.html only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rel_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft==true and (.tag_name=="sync-2026-12-26-0500" or .name=="sync-2026-12-26-0500")) | .id' | head -n1)
+          echo "release id: $rel_id"
+          test -n "$rel_id"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?per_page=100" > /tmp/assets.json
+          count=$(jq 'length' /tmp/assets.json)
+          echo "asset count: $count"
+          test "$count" = "19"
+          : > index.html
+          for i in $(seq -w 0 18); do
+            name="index.html.part$i"
+            aid=$(jq -r --arg n "$name" '.[] | select(.name==$n) | .id' /tmp/assets.json)
+            test -n "$aid"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "/tmp/parts/$name"
+            cat "/tmp/parts/$name" >> index.html
+          done
+          size=$(stat -c%s index.html)
+          sha=$(sha256sum index.html | cut -d' ' -f1)
+          echo "size=$size sha256=$sha"
+          test "$size" = "98380481"
+          test "$sha" = "263a6b0aa80ca3fb5192f5c2214e508bf2947b1180ed47df7025a21583148080"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-26 05:00 PKT"
+          git push origin HEAD:main
