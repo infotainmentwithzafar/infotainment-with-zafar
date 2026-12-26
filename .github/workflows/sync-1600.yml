@@ -1,0 +1,32 @@
+name: sync-1600
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download draft release assets and assemble index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p parts
+          gh release download sync-2026-12-26-1600 --dir parts --pattern 'index.html.part*'
+          ls -l parts
+          cat parts/index.html.part* > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "101107973"
+          echo "6178e3d236ebbbe126efe4d75a768b731474779ce9631cbb2c47a49611459bcc  index.html" | sha256sum -c -
+      - name: Commit only index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --stat
+          git commit -m "Sync index.html 2026-12-26 1600" || echo "no changes to commit"
+          git push origin main
