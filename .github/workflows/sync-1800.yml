@@ -1,0 +1,35 @@
+name: sync-1800
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-1800.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-26-1800 --dir /tmp/parts
+          ls -l /tmp/parts
+          : > index.html.new
+          for i in $(seq -w 0 19); do cat "/tmp/parts/index.html.part$i" >> index.html.new; done
+          size=$(stat -c%s index.html.new)
+          echo "size=$size"
+          test "$size" = "101830390"
+          echo "ad6c393fa36aa513cb41260dd7f83b25d7f8eaa2890dff8c1ff38dbca2373507  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+      - name: Commit only index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-26 18:00 PKT"
+          git push
