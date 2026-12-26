@@ -1,0 +1,46 @@
+name: sync-headlines-1226
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Download draft release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assets
+          gh release download sync-2026-12-26-headlines --repo "$GITHUB_REPOSITORY" --dir /tmp/assets
+          ls -l /tmp/assets
+          test "$(find /tmp/assets -type f | wc -l)" -eq 20
+      - name: Assemble and verify files
+        run: |
+          set -euo pipefail
+          for i in $(seq -w 0 18); do
+            cat "/tmp/assets/index.html.part$i"
+          done > index.html.new
+          test "$(stat -c%s index.html.new)" -eq 98943518
+          echo "6c013bffb1f0eda390bd814fe81201a2992bd9c11148fb72ab5b1710e02aeebc  index.html.new" | sha256sum -c -
+          test "$(stat -c%s /tmp/assets/headlines-2026-12-26-0800.mp4)" -eq 5797461
+          echo "4261d8a5c3884470445520019b8f9660b99f3ed4c5f373e426d13e4095ddf052  /tmp/assets/headlines-2026-12-26-0800.mp4" | sha256sum -c -
+          mv index.html.new index.html
+          mv /tmp/assets/headlines-2026-12-26-0800.mp4 headlines-2026-12-26-0800.mp4
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-26-0800.mp4
+          git status --short
+          git commit -m "Publish headlines 2026-12-26 08:00 PKT"
+          git push
