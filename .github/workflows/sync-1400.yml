@@ -1,0 +1,24 @@
+name: sync-1400
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download sync-2026-12-27-1400 --pattern 'index.html.part*' --dir parts
+          cat parts/index.html.part* > index.html
+          echo "a62ba626501f21c91ef6cbfaa07f6badf204be2950dcb316fb37d372002c251f  index.html" | sha256sum -c -
+          ls -la index.html
+      - name: Commit index.html only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-27 14:00 PKT"
+          git push
