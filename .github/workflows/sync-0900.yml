@@ -1,0 +1,48 @@
+name: sync-0900
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-0900.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-0900
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, verify and push index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          rel_id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="sync-2026-12-27-0900" and .draft==true) | .id' | head -n1)
+          if [ -z "$rel_id" ]; then echo "Draft release sync-2026-12-27-0900 not found"; exit 1; fi
+          echo "Draft release id: $rel_id"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$rel_id/assets?per_page=100" > assets.json
+          mkdir -p parts
+          for i in $(seq -w 0 18); do
+            name="index.html.part$i"
+            url=$(jq -r --arg n "$name" '.[] | select(.name==$n) | .url' assets.json)
+            if [ -z "$url" ] || [ "$url" = "null" ]; then echo "Missing asset $name"; exit 1; fi
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$url" -o "parts/$name"
+            echo "Downloaded $name $(stat -c%s "parts/$name") bytes"
+          done
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 parts/index.html.part13 parts/index.html.part14 parts/index.html.part15 parts/index.html.part16 parts/index.html.part17 parts/index.html.part18 > index.html.new
+          size=$(stat -c%s index.html.new)
+          sha=$(sha256sum index.html.new | awk '{print $1}')
+          echo "Size: $size"
+          echo "SHA256: $sha"
+          if [ "$size" != "95787771" ]; then echo "Size mismatch: expected 95787771 got $size"; exit 1; fi
+          if [ "$sha" != "6a3738901f7442887c57d427c9a00ce2d17a9e967053de0b53058bfe2e7ca7e4" ]; then echo "SHA256 mismatch"; exit 1; fi
+          mv index.html.new index.html
+          rm -rf parts assets.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then echo "index.html already up to date"; exit 0; fi
+          git commit -m "Sync index.html 2026-12-27 0900"
+          git push
