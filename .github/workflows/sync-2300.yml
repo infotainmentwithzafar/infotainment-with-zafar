@@ -1,0 +1,42 @@
+name: sync-2300
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, reassemble, verify and commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! gh release download sync-2026-12-27-2300 --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html.part*'; then
+            echo "gh release download failed for draft, using API fallback"
+            release_id=$(gh api repos/infotainmentwithzafar/infotainment-with-zafar/releases --jq '.[] | select(.tag_name=="sync-2026-12-27-2300") | .id' | head -n 1)
+            echo "Release ID: $release_id"
+            test -n "$release_id"
+            gh api "repos/infotainmentwithzafar/infotainment-with-zafar/releases/$release_id/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' > assets.txt
+            cat assets.txt
+            while read -r asset_id asset_name; do
+              case "$asset_name" in
+                index.html.part*) gh api -H "Accept: application/octet-stream" "repos/infotainmentwithzafar/infotainment-with-zafar/releases/assets/$asset_id" > "$asset_name" ;;
+              esac
+            done < assets.txt
+          fi
+          ls -l index.html.part*
+          test "$(ls index.html.part* | wc -l)" -eq 19
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 index.html.part15 index.html.part16 index.html.part17 index.html.part18 > index.html.new
+          mv index.html.new index.html
+          size=$(stat -c%s index.html)
+          echo "Size: $size"
+          test "$size" -eq 99533270
+          echo "a33efccc9033cd79e3c3a5353d3d1f68703f3b7dc6187f158b5132cdd48a4481  index.html" | sha256sum -c -
+          rm -f index.html.part* assets.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-27 23:00 PKT"
+          git push
