@@ -1,0 +1,41 @@
+name: Sync headlines 2026-12-27 0800
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Download draft release assets and rebuild index
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assets
+          gh release download sync-2026-12-27-headlines --dir /tmp/assets
+          ls -l /tmp/assets
+          cat /tmp/assets/index.html.part00 /tmp/assets/index.html.part01 /tmp/assets/index.html.part02 /tmp/assets/index.html.part03 /tmp/assets/index.html.part04 /tmp/assets/index.html.part05 /tmp/assets/index.html.part06 /tmp/assets/index.html.part07 /tmp/assets/index.html.part08 /tmp/assets/index.html.part09 /tmp/assets/index.html.part10 /tmp/assets/index.html.part11 /tmp/assets/index.html.part12 /tmp/assets/index.html.part13 /tmp/assets/index.html.part14 /tmp/assets/index.html.part15 /tmp/assets/index.html.part16 /tmp/assets/index.html.part17 /tmp/assets/index.html.part18 > index.html
+          cp /tmp/assets/headlines-2026-12-27-0800.mp4 ./headlines-2026-12-27-0800.mp4
+          size=$(stat -c%s index.html)
+          echo "index.html size=$size"
+          test "$size" = "95270674"
+          echo "72c01b5df78cbd3280ad685d2139b60934eb230496c868e6aa9358b661453eb0  index.html" | sha256sum -c -
+      - name: Commit sync and cleanup
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r --cached .github >/dev/null 2>&1 || true
+          rm -rf .github
+          
+          git add index.html headlines-2026-12-27-0800.mp4
+          git status --short
+          git commit -m "Sync headlines 2026-12-27 0800 PKT"
+          git push
+          gh release delete sync-2026-12-27-headlines --yes || true
