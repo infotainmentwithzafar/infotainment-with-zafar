@@ -1,0 +1,33 @@
+name: sync-0000
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download sync-2026-12-28-0000 --pattern 'index.html.part*'
+      - name: Assemble and verify
+        run: |
+          ls -l index.html.part*
+          count=$(ls index.html.part* | wc -l)
+          echo "count=$count"
+          test "$count" -eq 20
+          cat index.html.part* > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" -eq 99795222
+          echo "7a380720b9455bb0d25862513c7e98e3b5fcb4d2094cada0c607c63fb90f0f02  index.html" | sha256sum -c -
+          rm -f index.html.part*
+      - name: Commit only index.html
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --porcelain
+          git commit -m "Sync index.html 2026-12-28 0000" || echo "No changes to commit"
+          git push
