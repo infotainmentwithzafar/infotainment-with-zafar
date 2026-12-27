@@ -1,0 +1,21 @@
+name: sync-1600
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-27-1600 --pattern 'index.html.part*' --dir parts
+          cat parts/index.html.part* > index.html
+          test "$(stat -c%s index.html)" = "97849999"
+          echo "87fd1843fe3b23e45f4011ebde8b0df218d7433e2bbb4aa59afec7b498ee47e2  index.html" | sha256sum -c -
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add index.html
+          git commit -m "Hourly sync 2026-12-27 1600"
+          git push
