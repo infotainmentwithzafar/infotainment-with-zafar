@@ -1,0 +1,33 @@
+name: sync-hadith-20261227
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download, verify and sync index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download temp-sync-2026-12-27-hadith --pattern 'index.html.part*'
+          ls -l index.html.part*
+          cat index.html.part* > index.html.new
+          echo "6ae5980b1baf2cf30937d1f69a0e946fb576df6177fb45af9aed396410e94497  index.html.new" | sha256sum -c -
+          test "$(stat -c%s index.html.new)" = "95270120"
+          mv index.html.new index.html
+          rm -f index.html.part*
+          git config user.name infotainmentwithzafar
+          git config user.email zafareducationist967@gmail.com
+          if git diff --quiet -- index.html; then
+            echo "no-changes"
+            exit 0
+          fi
+          git add index.html
+          git commit -m "Sync index.html (2026-12-27): Sahih al-Bukhari 6013 (Daily Hadith)"
+          git push origin HEAD:main
