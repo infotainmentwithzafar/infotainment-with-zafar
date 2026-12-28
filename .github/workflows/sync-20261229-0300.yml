@@ -1,0 +1,44 @@
+name: sync-20261229-0300
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-20261229-0300.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft assets, reassemble, verify, commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          RID=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq '.[] | select(.draft==true and .name=="sync-2026-12-29-0300") | .id' | head -n 1)
+          echo "draft release id: $RID"
+          test -n "$RID"
+          gh api "repos/${{ github.repository }}/releases/$RID/assets" --paginate --jq '.[] | [.name, .url] | @tsv' > assets.tsv
+          cat assets.tsv
+          test "$(wc -l < assets.tsv)" -eq 18
+          while IFS=$'\t' read -r name url; do
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$url" -o "parts/$name"
+          done < assets.tsv
+          ls -l parts
+          : > index.html
+          for i in $(seq -w 0 17); do cat "parts/index.html.part$i" >> index.html; done
+          SIZE=$(stat -c%s index.html)
+          echo "size: $SIZE"
+          test "$SIZE" -eq 90646351
+          SHA=$(sha256sum index.html | cut -d' ' -f1)
+          echo "sha256: $SHA"
+          test "$SHA" = "7de19723be7a771b5aa165b8da44057a8de90d49c9f76471291e5d8eb79805d2"
+          rm -rf parts assets.tsv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2026-12-29 0300"
+          git push origin HEAD:main
