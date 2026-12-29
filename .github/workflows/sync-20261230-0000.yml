@@ -1,0 +1,25 @@
+name: sync-20261230-0000
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download sync-2026-12-30-0000 --pattern 'index.html.part*' --dir /tmp/parts
+      - name: Reassemble and verify
+        run: |
+          cat /tmp/parts/index.html.part* > index.html
+          test "$(stat -c%s index.html)" = "95485989"
+          echo "f7d3dca4181a6f2dd8cfb06949956a1bef0bb9d362650d513a7bae59f4497eec  index.html" | sha256sum -c -
+      - name: Commit index.html only
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git add index.html
+          git commit -m "Hourly update 2026-12-30 00:00 PKT"
+          git push
