@@ -1,0 +1,66 @@
+name: sync-20261230-0400
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-20261230-0400.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts, assemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - << 'PY'
+          import os, json, urllib.request, hashlib, pathlib
+          token=os.environ['GH_TOKEN']
+          repo=os.environ['GITHUB_REPOSITORY']
+          headers={'Authorization': f'Bearer {token}', 'Accept': 'application/vnd.github+json'}
+          releases=[]
+          for page in range(1,6):
+              req=urllib.request.Request(f'https://api.github.com/repos/{repo}/releases?per_page=100&page={page}', headers=headers)
+              data=json.load(urllib.request.urlopen(req))
+              if not data: break
+              releases.extend(data)
+          rel=None
+          for r in releases:
+              if r.get('name')=='sync-2026-12-30-0400' or r.get('tag_name')=='sync-2026-12-30-0400':
+                  rel=r; break
+          if not rel:
+              raise SystemExit(f"draft release not found; releases={[(r.get('name'),r.get('tag_name'),r.get('draft')) for r in releases]}")
+          print('release', rel['id'], rel.get('name'), rel.get('tag_name'), 'draft', rel.get('draft'))
+          assets={a['name']: a for a in rel['assets']}
+          print(sorted(assets.keys()))
+          out=pathlib.Path('index.html.new')
+          h=hashlib.sha256(); total=0
+          with out.open('wb') as f:
+              for i in range(19):
+                  name=f'index.html.part{i:02d}'
+                  a=assets.get(name)
+                  if not a: raise SystemExit(f'missing {name}')
+                  print(name, a['size'])
+                  req=urllib.request.Request(a['url'], headers={**headers, 'Accept': 'application/octet-stream'})
+                  with urllib.request.urlopen(req) as resp:
+                      while True:
+                          chunk=resp.read(1024*1024)
+                          if not chunk: break
+                          f.write(chunk); h.update(chunk); total+=len(chunk)
+          print('size', total)
+          print('sha256', h.hexdigest())
+          if total!=96286934: raise SystemExit('size mismatch')
+          if h.hexdigest()!='906e3aabe50e2839b5cf1d627e99a92df55a7f502dd076b793beba3ba1bf3054': raise SystemExit('sha256 mismatch')
+          out.replace('index.html')
+          PY
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm .github/workflows/sync-20261230-0400.yml
+          git add index.html
+          git status --short
+          git commit -m 'Sync index.html 2026-12-30 04:00 PKT'
+          git push
