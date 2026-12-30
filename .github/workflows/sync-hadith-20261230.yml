@@ -1,0 +1,43 @@
+name: sync-hadith-20261230
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-hadith-20261230.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Guard and sync index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          BASE=$(git log -1 --format=%ct -- index.html)
+          echo "GUARD base_epoch=$BASE export_epoch=1798599837"
+          if [ "$BASE" -ge 1798599837 ]; then
+            echo "GUARD ABORT: newer index.html commit exists"
+            exit 1
+          fi
+          mkdir -p /tmp/parts
+          gh release download temp-sync-2026-12-30-hadith --dir /tmp/parts --repo "$GITHUB_REPOSITORY"
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 /tmp/parts/index.html.part17 /tmp/parts/index.html.part18 > index.html
+          SIZE=$(stat -c%s index.html)
+          echo "size=$SIZE"
+          [ "$SIZE" = "96942343" ]
+          echo "cc450da1bac291e7cb9477705497ecbefe49d50ef796191d688aa570c9f3adff  index.html" | sha256sum -c -
+          grep -q "Sahih Muslim 223" index.html
+          if grep -q "Sahih al-Bukhari 39" index.html; then echo "old hadith still present"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Sync index.html (2026-12-30): Sahih Muslim 223 daily hadith"
+          git push origin main
