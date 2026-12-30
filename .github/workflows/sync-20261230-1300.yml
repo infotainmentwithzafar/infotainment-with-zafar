@@ -1,0 +1,58 @@
+name: sync-20261230-1300
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts, assemble and verify index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/releases?per_page=100" -o /tmp/releases.json
+          python3 - <<'PY'
+          import json, sys
+          data = json.load(open('/tmp/releases.json'))
+          rel = [r for r in data if r.get('tag_name') == 'sync-2026-12-30-1300' and r.get('draft')]
+          if not rel:
+              sys.exit('draft release sync-2026-12-30-1300 not found')
+          assets = sorted(rel[0].get('assets', []), key=lambda a: a['name'])
+          if len(assets) != 19:
+              sys.exit(f'expected 19 assets, got {len(assets)}')
+          with open('/tmp/assets.txt', 'w') as f:
+              for a in assets:
+                  f.write(f"{a['name']} {a['url']}\n")
+          PY
+          cat /tmp/assets.txt
+          while read -r name url; do
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "$url" -o "/tmp/parts/$name"
+          done < /tmp/assets.txt
+          ls -l /tmp/parts
+          : > index.html
+          for i in $(seq -w 0 18); do
+            cat "/tmp/parts/index.html.part$i" >> index.html
+          done
+          size=$(stat -c%s index.html)
+          echo "index.html size: $size"
+          test "$size" = "98266344"
+          echo "3f3fe455920518c2f2e626215c272dc97a486fa3105d4b1838b609aa3cdc3b6c  index.html" | sha256sum -c -
+      - name: Commit only index.html and delete this workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20261230-1300.yml
+          git add index.html
+          git diff --cached --name-status
+          changed=$(git diff --cached --name-only | sort | tr '\n' ' ')
+          echo "changed: $changed"
+          test "$changed" = ".github/workflows/sync-20261230-1300.yml index.html "
+          git commit -m "Sync index.html 2026-12-30 13:00"
+          git push origin HEAD:main
