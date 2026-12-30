@@ -1,0 +1,29 @@
+name: sync-20261230-1000
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261230-1000.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2026-12-30-1000 --pattern 'index.html.part*'
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 index.html.part15 index.html.part16 index.html.part17 index.html.part18 > index.html
+          ls -l index.html
+          echo "172532192f0ac856062d41f2af349696f7b19e048dcfc9a8762a94e996938da9  index.html" | sha256sum -c -
+          test "$(stat -c%s index.html)" = "97419967"
+      - name: Commit
+        run: |
+          rm .github/workflows/sync-20261230-1000.yml
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add index.html .github/workflows/sync-20261230-1000.yml
+          git commit -m "Hourly website sync 2026-12-30 10:00 PKT"
+          git push
