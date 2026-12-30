@@ -1,0 +1,63 @@
+name: sync-20261231-0400
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ github.token }}
+      - name: Download draft release parts, verify, replace index.html
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          RELEASE_ID=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | select(.tag_name=="sync-2026-12-31-0400") | .id' | head -n 1)
+          echo "Release ID: $RELEASE_ID"
+          test -n "$RELEASE_ID"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" > /tmp/assets.json
+          COUNT=$(jq 'length' /tmp/assets.json)
+          echo "Asset count: $COUNT"
+          jq -r '.[].name' /tmp/assets.json | sort
+          test "$COUNT" = "19"
+          for i in $(seq -w 0 18); do
+            name="index.html.part${i}"
+            id=$(jq -r --arg n "$name" '.[] | select(.name==$n) | .id' /tmp/assets.json)
+            echo "Downloading $name asset $id"
+            test -n "$id"
+            test "$id" != "null"
+            gh api -H "Accept: application/octet-stream" "repos/${GITHUB_REPOSITORY}/releases/assets/${id}" > "/tmp/parts/${name}"
+          done
+          : > /tmp/index.html
+          for i in $(seq -w 0 18); do
+            cat "/tmp/parts/index.html.part${i}" >> /tmp/index.html
+          done
+          SIZE=$(stat -c%s /tmp/index.html)
+          echo "Size: $SIZE"
+          test "$SIZE" = "96965323"
+          echo "4d17b888e87f0a039dd8d5030b463d4eeb6cc0319ee3e3dbb6e4ba58057df735  /tmp/index.html" | sha256sum -c -
+          sha256sum /tmp/index.html
+          cp /tmp/index.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "index.html unchanged"
+          else
+            git commit -m "Sync index.html 2026-12-31 04:00 PKT"
+            git push origin HEAD:main
+          fi
+          git rev-parse HEAD
+      - name: Delete temporary workflow file
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rm .github/workflows/sync-20261231-0400.yml
+          git commit -m "Remove temporary sync workflow 20261231-0400"
+          git push origin HEAD:main
+          git rev-parse HEAD
