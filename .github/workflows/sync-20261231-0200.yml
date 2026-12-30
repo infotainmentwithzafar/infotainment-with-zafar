@@ -1,0 +1,32 @@
+name: sync-20261231-0200
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261231-0200.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and assemble
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-31-0200 --repo ${{ github.repository }} --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part* > index.html
+          ls -l index.html
+          echo "482b26f452b1de846ffdea56ee37cd5bb6c8ea30431ac7f7cbdce9a01d433442  index.html" | sha256sum -c -
+          test "$(stat -c%s index.html)" = "96477700"
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/sync-20261231-0200.yml
+          git add index.html .github/workflows/sync-20261231-0200.yml
+          git commit -m "Hourly update 2026-12-31 02:00 PKT"
+          git push
