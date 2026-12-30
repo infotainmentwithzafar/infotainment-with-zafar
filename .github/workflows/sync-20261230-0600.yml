@@ -1,0 +1,49 @@
+name: sync-20261230-0600
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261230-0600.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download draft release assets and assemble index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          rid=$(gh api "repos/${{ github.repository }}/releases" --jq '.[] | select(.name=="sync-2026-12-30-0600") | .id' | head -n 1)
+          echo "draft release id: $rid"
+          test -n "$rid"
+          gh api "repos/${{ github.repository }}/releases/$rid/assets" --paginate --jq '.[] | [.name, .id] | @tsv' > /tmp/assets.tsv
+          cat /tmp/assets.tsv
+          for i in $(seq -w 0 18); do
+            name="index.html.part$i"
+            id=$(awk -v n="$name" '$1==n {print $2}' /tmp/assets.tsv)
+            test -n "$id"
+            gh api -H "Accept: application/octet-stream" "repos/${{ github.repository }}/releases/assets/$id" > "/tmp/parts/$name"
+            ls -l "/tmp/parts/$name"
+          done
+          for i in $(seq -w 0 18); do cat "/tmp/parts/index.html.part$i"; done > index.html.new
+          size=$(stat -c%s index.html.new)
+          echo "size: $size"
+          test "$size" = "96715000"
+          echo "25a61604d70144d3af16c8e83bdc787442ab0f1aa21cc5ec45a8ec14eb89313a  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+      - name: Commit index.html and remove workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/sync-20261230-0600.yml
+          git add index.html .github/workflows/sync-20261230-0600.yml
+          git status --porcelain
+          git commit -m "Sync index.html 2026-12-30 06:00 PKT"
+          git push origin HEAD:main
