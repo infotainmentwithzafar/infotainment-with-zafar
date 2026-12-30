@@ -1,0 +1,37 @@
+name: sync-20261230-1600
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261230-1600.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download draft release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p parts
+          gh release download sync-2026-12-30-1600 --repo "$GITHUB_REPOSITORY" --pattern 'index.html.part*' --dir parts
+          ls -l parts
+          test "$(ls parts/index.html.part* | wc -l)" = "19"
+      - name: Concatenate and verify
+        run: |
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 parts/index.html.part13 parts/index.html.part14 parts/index.html.part15 parts/index.html.part16 parts/index.html.part17 parts/index.html.part18 > index.html
+          test "$(stat -c%s index.html)" = "98977981"
+          echo "6cddff41c0741c4b1dff7619ef16f70978bfb1e088032bac4b6a9ef58ad6ce6b  index.html" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/sync-20261230-1600.yml
+          git add index.html .github/workflows/sync-20261230-1600.yml
+          git status --short
+          git commit -m "Sync index.html 2026-12-30 1600"
+          git push origin main
