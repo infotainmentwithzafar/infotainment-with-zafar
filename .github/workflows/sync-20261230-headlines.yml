@@ -1,0 +1,33 @@
+name: sync-20261230-headlines
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assets
+          gh release download sync-2026-12-30-headlines --repo "$GITHUB_REPOSITORY" --dir /tmp/assets --clobber
+          ls -l /tmp/assets
+          cat /tmp/assets/index.html.part00 /tmp/assets/index.html.part01 /tmp/assets/index.html.part02 /tmp/assets/index.html.part03 /tmp/assets/index.html.part04 /tmp/assets/index.html.part05 /tmp/assets/index.html.part06 /tmp/assets/index.html.part07 /tmp/assets/index.html.part08 /tmp/assets/index.html.part09 /tmp/assets/index.html.part10 /tmp/assets/index.html.part11 /tmp/assets/index.html.part12 /tmp/assets/index.html.part13 /tmp/assets/index.html.part14 /tmp/assets/index.html.part15 /tmp/assets/index.html.part16 /tmp/assets/index.html.part17 /tmp/assets/index.html.part18 > index.html
+          cp /tmp/assets/headlines-2026-12-30-0800.mp4 headlines-2026-12-30-0800.mp4
+          test "$(stat -c%s index.html)" = "96941328"
+          echo "217575f8743c9ad220f5dc58c24cdd20b2b1ee1b7f0217e904fe88bd25c6b8b0  index.html" | sha256sum -c -
+          test "$(stat -c%s headlines-2026-12-30-0800.mp4)" = "6038284"
+          echo "4215b2b21dafedf274830cab32c801013ad7e757a7364272df43b88ffd26f476  headlines-2026-12-30-0800.mp4" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          rm .github/workflows/sync-20261230-headlines.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html headlines-2026-12-30-0800.mp4 .github/workflows/sync-20261230-headlines.yml
+          git commit -m "Sync headlines 2026-12-30 0800"
+          git push
