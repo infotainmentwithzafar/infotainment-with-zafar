@@ -1,0 +1,26 @@
+name: sync-20261230-0900
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and reassemble
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download sync-2026-12-30-0900 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          cat /tmp/parts/index.html.part* > index.html
+          test "$(wc -c < index.html)" = "97192691"
+          echo "358818f8af926931f629ac46d1583cebdd5f93d16ac24503a73ea25d1ebb38d7  index.html" | sha256sum -c -
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "zafareducationist967@gmail.com"
+          git rm .github/workflows/sync-20261230-0900.yml
+          git add index.html
+          git commit -m "Hourly update 2026-12-30 09:00 PKT"
+          git push
