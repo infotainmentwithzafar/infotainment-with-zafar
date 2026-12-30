@@ -1,0 +1,42 @@
+name: sync-20261230-0500
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261230-0500.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download draft assets and reassemble index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-30-0500 --repo infotainmentwithzafar/infotainment-with-zafar --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          : > index.html
+          for i in $(seq -w 0 18); do
+            test -f "/tmp/parts/index.html.part$i"
+            cat "/tmp/parts/index.html.part$i" >> index.html
+          done
+          size=$(stat -c%s index.html)
+          echo "index.html size: $size"
+          test "$size" = "96458212"
+          echo "7b8eb17e477192e3933e0e4bff86194561f9f72735fe66e9875716716817a78a  index.html" | sha256sum -c -
+      - name: Commit index.html and delete this workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20261230-0500.yml
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2026-12-30 0500"
+          git push origin HEAD:main
