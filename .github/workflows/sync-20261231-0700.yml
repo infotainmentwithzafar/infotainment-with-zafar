@@ -1,0 +1,45 @@
+name: sync-20261231-0700
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-20261231-0700.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets and rebuild index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          cd /tmp/parts
+          if ! gh release download sync-2026-12-31-0700 --repo "$GITHUB_REPOSITORY" --pattern 'index.html.part*'; then
+            echo "tag download failed, trying API draft lookup"
+            rid=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name=="sync-2026-12-31-0700") | .id' | head -n1)
+            echo "release id: $rid"
+            test -n "$rid"
+            gh api "repos/$GITHUB_REPOSITORY/releases/$rid/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' | while read -r aid name; do
+              gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$aid" > "$name"
+            done
+          fi
+          ls -l
+          test "$(ls index.html.part* | wc -l)" = "19"
+          cat index.html.part* > "$GITHUB_WORKSPACE/index.html"
+          cd "$GITHUB_WORKSPACE"
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "97808403"
+          echo "5134f995567489e0853cd02306260027636fe28deed99a0a25075d417e0d8a6d  index.html" | sha256sum -c -
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "infotainmentwithzafar"
+          git config user.email "infotainmentwithzafar@users.noreply.github.com"
+          git add index.html
+          git rm .github/workflows/sync-20261231-0700.yml
+          git commit -m "Hourly sync 2026-12-31 07:00 PKT"
+          git push
