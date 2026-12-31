@@ -1,0 +1,31 @@
+name: sync-20261231-2300
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261231-2300.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and assemble
+        run: |
+          set -euo pipefail
+          for i in $(seq -w 0 19); do curl -fL -o "index.html.part$i" "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/sync-2026-12-31-2300/index.html.part$i"; done
+          cat index.html.part* > index.html
+          rm -f index.html.part*
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          [ "$size" = "101068653" ]
+          echo "1fd930b28ddb4dd6528d9ed157dc76a707330ff24e51856ee1fb626b9d0b47ec  index.html" | sha256sum -c -
+      - name: Commit
+        run: |
+          git config user.name infotainmentwithzafar
+          git config user.email infotainmentwithzafar@users.noreply.github.com
+          rm -f .github/workflows/sync-20261231-2300.yml
+          git add index.html .github/workflows/sync-20261231-2300.yml
+          git commit -m "Sync index.html 2026-12-31 23:00 PKT"
+          git push
