@@ -1,0 +1,32 @@
+name: sync-20261231-headlines
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download draft release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/assets
+          gh release download sync-2026-12-31-headlines --dir /tmp/assets
+          ls -l /tmp/assets
+      - name: Reassemble and verify index.html
+        run: |
+          cat /tmp/assets/index.html.part00 /tmp/assets/index.html.part01 /tmp/assets/index.html.part02 /tmp/assets/index.html.part03 /tmp/assets/index.html.part04 /tmp/assets/index.html.part05 /tmp/assets/index.html.part06 /tmp/assets/index.html.part07 /tmp/assets/index.html.part08 /tmp/assets/index.html.part09 /tmp/assets/index.html.part10 /tmp/assets/index.html.part11 /tmp/assets/index.html.part12 /tmp/assets/index.html.part13 /tmp/assets/index.html.part14 /tmp/assets/index.html.part15 /tmp/assets/index.html.part16 /tmp/assets/index.html.part17 /tmp/assets/index.html.part18 > index.html
+          test "$(stat -c%s index.html)" = "97808413"
+          echo "4a9a7209b4be34462bbc460562ebf78b2545feb946fb65792073d34ff7e8810e  index.html" | sha256sum -c -
+          cp /tmp/assets/headlines-2026-12-31-0800.mp4 headlines-2026-12-31-0800.mp4
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20261231-headlines.yml
+          git add index.html headlines-2026-12-31-0800.mp4
+          git status --porcelain
+          git commit -m "Sync headlines 2026-12-31 08:00 PKT"
+          git push
