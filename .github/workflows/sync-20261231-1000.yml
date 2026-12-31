@@ -1,0 +1,35 @@
+name: sync-20261231-1000
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts from draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download sync-2026-12-31-1000 --pattern 'index.html.part*'
+      - name: Assemble and verify index.html
+        run: |
+          set -euo pipefail
+          ls -l index.html.part*
+          cat index.html.part00 index.html.part01 index.html.part02 index.html.part03 index.html.part04 index.html.part05 index.html.part06 index.html.part07 index.html.part08 index.html.part09 index.html.part10 index.html.part11 index.html.part12 index.html.part13 index.html.part14 index.html.part15 index.html.part16 index.html.part17 index.html.part18 > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          if [ "$size" != "98283651" ]; then echo "Size mismatch: $size != 98283651"; exit 1; fi
+          sha=$(sha256sum index.html | awk '{print $1}')
+          echo "sha256=$sha"
+          if [ "$sha" != "1d63a3f731bed7865128696c4f20fbedbe70b71103bb1baacd15154b59334cb5" ]; then echo "SHA256 mismatch: $sha"; exit 1; fi
+          rm -f index.html.part*
+      - name: Commit index.html and delete workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20261231-1000.yml
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2026-12-31 1000"
+          git push
