@@ -1,0 +1,32 @@
+name: sync-20270101-0100
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20270101-0100.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, assemble, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2027-01-01-0100 --pattern 'index.html.part*' --dir /tmp/parts --clobber
+          ls -l /tmp/parts
+          test "$(ls /tmp/parts/index.html.part* | wc -l)" -eq 20
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 /tmp/parts/index.html.part17 /tmp/parts/index.html.part18 /tmp/parts/index.html.part19 > index.html
+          test "$(stat -c%s index.html)" -eq 101597983
+          echo "68233130443a05e17a69aa456a96fb34300d3e5e646c177a312285787d53f428  index.html" | sha256sum -c -
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20270101-0100.yml
+          git add index.html
+          git status --short
+          git commit -m "Sync index.html 2027-01-01 0100"
+          git push origin HEAD:main
