@@ -1,0 +1,30 @@
+name: sync-20261231-0900
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261231-0900.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble index.html from draft release parts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-31-0900 --pattern 'index.html.part*' --dir /tmp/parts
+          ls -la /tmp/parts
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 /tmp/parts/index.html.part17 /tmp/parts/index.html.part18 > index.html
+          test "$(stat -c%s index.html)" = "98077037"
+          echo "6d34bb5e58f061a44bc7bcac2a7008956d22c5f8445b58eae4ef27884a409c96  index.html" | sha256sum -c -
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/sync-20261231-0900.yml
+          git add index.html .github/workflows/sync-20261231-0900.yml
+          git commit -m "Hourly update 2026-12-31 09:00 PKT"
+          git push
