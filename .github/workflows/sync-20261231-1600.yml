@@ -1,0 +1,40 @@
+name: sync-20261231-1600
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20261231-1600.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts assemble and verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2026-12-31-1600 --dir /tmp/parts --pattern 'index.html.part*'
+          ls -l /tmp/parts
+          : > index.html
+          for i in $(seq -w 0 19); do cat "/tmp/parts/index.html.part$i" >> index.html; done
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "99621892"
+          echo "8e91a1b871658ce063ac9b1275e0898cfc1b8d95c774b12e0f70319a75dd6fcd  index.html" | sha256sum -c -
+          sha256sum index.html
+      - name: Commit only index.html and delete workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/sync-20261231-1600.yml
+          git add index.html .github/workflows/sync-20261231-1600.yml
+          git status --short
+          git commit -m "Sync index.html 2026-12-31 16:00"
+          git push origin main
