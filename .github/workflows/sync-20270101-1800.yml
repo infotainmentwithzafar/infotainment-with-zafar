@@ -1,0 +1,28 @@
+name: sync-20270101-1800
+on:
+  push:
+    paths: ['.github/workflows/sync-20270101-1800.yml']
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble index.html from release parts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download sync-2027-01-01-1800 --pattern 'index.html.part*' --dir parts
+          cat parts/index.html.part* > index.html
+          echo "dde0cc2a93674694e40d6450c6af13bc425fbb5f345738fd1097ced8ad7da625  index.html" | sha256sum -c -
+          rm -rf parts
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Hourly update 2027-01-01 18:00 PKT"
+          git rm .github/workflows/sync-20270101-1800.yml
+          git commit -m "Remove sync workflow"
+          git push
