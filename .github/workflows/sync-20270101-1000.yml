@@ -1,0 +1,37 @@
+name: sync-20270101-1000
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download parts, verify and commit index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p parts
+          gh release download sync-2027-01-01-1000 --pattern 'index.html.part*' --dir parts
+          ls -l parts
+          cat parts/index.html.part00 parts/index.html.part01 parts/index.html.part02 parts/index.html.part03 parts/index.html.part04 parts/index.html.part05 parts/index.html.part06 parts/index.html.part07 parts/index.html.part08 parts/index.html.part09 parts/index.html.part10 parts/index.html.part11 parts/index.html.part12 parts/index.html.part13 parts/index.html.part14 parts/index.html.part15 parts/index.html.part16 parts/index.html.part17 parts/index.html.part18 parts/index.html.part19 > index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "103279152"
+          echo "6ebc57244383047cf1437be523595e18b3f6abd0f0a01674b485876e5b5c262f  index.html" | sha256sum -c -
+          sha256sum index.html
+          rm -rf parts
+          rm .github/workflows/sync-20270101-1000.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html .github/workflows/sync-20270101-1000.yml
+          git status --short
+          git commit -m "hourly update 2027-01-01 10:00 PKT"
+          git push origin main
