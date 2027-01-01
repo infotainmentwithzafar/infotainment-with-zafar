@@ -1,0 +1,35 @@
+name: sync-20270101-0500
+on:
+  push:
+    paths:
+      - ".github/workflows/sync-20270101-0500.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, assemble and verify index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          gh release download sync-2027-01-01-0500 --repo "$GITHUB_REPOSITORY" --pattern 'index.html.part*' --dir /tmp/parts
+          ls -l /tmp/parts
+          test "$(ls /tmp/parts/index.html.part* | wc -l)" -eq 20
+          cd /tmp/parts
+          cat index.html.part* > "$GITHUB_WORKSPACE/index.html"
+          cd "$GITHUB_WORKSPACE"
+          echo "2b75d956c5bd1caf716817e819cc2bcf2143db6d043f0c1ad83e36afc65adbd5  index.html" | sha256sum -c -
+      - name: Commit index.html and remove workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20270101-0500.yml
+          git add index.html
+          git commit -m "Sync hourly update 1 Jan 2027 05:00 PKT"
+          git push origin HEAD:main
