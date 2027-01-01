@@ -1,0 +1,30 @@
+name: sync-20270102-0100
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20270102-0100.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2027-01-02-0100 --pattern 'index.html.part*' --dir parts
+          ls -la parts
+          cat parts/index.html.part* > index.html.new
+          echo "99549770ac192144ffc15b1aaf61c18d0f58c40466de394947cddff23db6b680  index.html.new" | sha256sum -c -
+          mv index.html.new index.html
+          rm -rf parts
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/sync-20270102-0100.yml
+          git add index.html
+          git commit -m "Hourly update 2027-01-02 01:00 PKT"
+          git push
