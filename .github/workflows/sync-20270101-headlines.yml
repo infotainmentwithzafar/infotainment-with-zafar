@@ -1,0 +1,31 @@
+name: sync-20270101-headlines
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20270101-headlines.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download parts and reassemble index.html
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19; do
+            curl -fL "https://github.com/infotainmentwithzafar/infotainment-with-zafar/releases/download/sync-2027-01-01-headlines/index.html.part${i}" -o "/tmp/parts/index.html.part${i}"
+          done
+          cat /tmp/parts/index.html.part00 /tmp/parts/index.html.part01 /tmp/parts/index.html.part02 /tmp/parts/index.html.part03 /tmp/parts/index.html.part04 /tmp/parts/index.html.part05 /tmp/parts/index.html.part06 /tmp/parts/index.html.part07 /tmp/parts/index.html.part08 /tmp/parts/index.html.part09 /tmp/parts/index.html.part10 /tmp/parts/index.html.part11 /tmp/parts/index.html.part12 /tmp/parts/index.html.part13 /tmp/parts/index.html.part14 /tmp/parts/index.html.part15 /tmp/parts/index.html.part16 /tmp/parts/index.html.part17 /tmp/parts/index.html.part18 /tmp/parts/index.html.part19 > index.html
+          ls -l index.html
+          echo "eab371a092e2e59daf1bd4b9d159b00e9027f63798666ecf45bad74c669e9652  index.html" | sha256sum -c -
+      - name: Commit index.html and delete this workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/sync-20270101-headlines.yml
+          git add index.html .github/workflows/sync-20270101-headlines.yml
+          git commit -m "Sync headlines 2027-01-01 08:00 PKT"
+          git push
