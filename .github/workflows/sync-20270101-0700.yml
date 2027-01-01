@@ -1,0 +1,42 @@
+name: sync-20270101-0700
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20270101-0700.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Download parts and reassemble index.html
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/parts
+          for i in $(seq -w 0 19); do
+            gh release download sync-2027-01-01-0700 --repo "$GITHUB_REPOSITORY" --pattern "index.html.part$i" --dir /tmp/parts
+          done
+          : > index.html.new
+          for i in $(seq -w 0 19); do
+            cat "/tmp/parts/index.html.part$i" >> index.html.new
+          done
+          mv index.html.new index.html
+          size=$(stat -c%s index.html)
+          echo "size=$size"
+          test "$size" = "102927245"
+          echo "926cd57bc208714c9de5d2a3e6750001249630555691f65e0dfab70039b74585  index.html" | sha256sum -c -
+      - name: Commit index.html and remove workflow
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/sync-20270101-0700.yml
+          git add index.html
+          git commit -m "Sync index.html 2027-01-01 07:00 PKT"
+          git push origin HEAD:main
