@@ -1,0 +1,39 @@
+name: sync-hadith-20270102
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-hadith-20270102.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard against concurrent newer index sync
+        run: |
+          base=$(git log -1 --format=%ct -- index.html)
+          echo "base index commit epoch $base export epoch 1798858974"
+          if [ "$base" -gt 1798858974 ]; then echo "ABORT concurrent newer sync"; exit 1; fi
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download temp-sync-2027-01-02-hadith --pattern 'index.html.part*' --dir parts
+          ls -la parts
+          cat parts/index.html.part* > index.html.new
+          echo "42fd31c1b1277bec55009af6bd97de2187ede38c9b51aa62429c43af423bbab6  index.html.new" | sha256sum -c -
+          grep -c "6022" index.html.new
+          mv index.html.new index.html
+          rm -rf parts
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/sync-hadith-20270102.yml
+          git add index.html
+          git commit -m "Sync index.html (2027-01-02): Sahih al-Bukhari 6022 (Daily Hadith)"
+          git push
