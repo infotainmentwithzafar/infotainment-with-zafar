@@ -1,0 +1,39 @@
+name: sync-20270102-1600
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-20270102-1600.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard against concurrent newer index sync
+        run: |
+          base=$(git log -1 --format=%ct -- index.html)
+          echo "base index commit epoch $base export epoch 1798889494"
+          if [ "$base" -gt 1798889494 ]; then echo "ABORT concurrent newer sync"; exit 1; fi
+      - name: Download parts and rebuild index.html
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download sync-2027-01-02-1600 --pattern 'index.html.part*' --dir parts
+          ls -la parts
+          cat parts/index.html.part* > index.html.new
+          echo "86c030057f0aefa9843e7481b3d21e38e12af208f66ff7679cfba6df8ae37937  index.html.new" | sha256sum -c -
+          grep -c "jan02-16" index.html.new
+          mv index.html.new index.html
+          rm -rf parts
+      - name: Commit index.html and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/sync-20270102-1600.yml
+          git add index.html
+          git commit -m "Sync index.html (2027-01-02): hourly update 16:00 PKT, 5 stories + BBL final scorecard"
+          git push
