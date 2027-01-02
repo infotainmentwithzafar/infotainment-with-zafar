@@ -16,8 +16,8 @@ jobs:
       - name: Guard against concurrent newer index sync
         run: |
           base=$(git log -1 --format=%ct -- index.html)
-          echo "base index commit epoch $base export epoch 1798880904"
-          if [ "$base" -gt 1798880904 ]; then echo "ABORT concurrent newer sync"; exit 1; fi
+          echo "base index commit epoch $base export epoch 1798882595"
+          if [ "$base" -gt 1798882595 ]; then echo "ABORT concurrent newer sync"; exit 1; fi
       - name: Download parts and rebuild index.html
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
